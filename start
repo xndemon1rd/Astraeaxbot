@@ -1,1 +1,2 @@
+pip3 install -U "yt-dlp[default]" >/dev/null 2>&1 || true
 python3 -m Astraea

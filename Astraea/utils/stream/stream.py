@@ -14,6 +14,7 @@ from typing import Union
 from pyrogram.types import InlineKeyboardMarkup
 
 import config
+from Astraea.logging import LOGGER
 from Astraea import Carbon, YouTube, app
 from Astraea.core.call import Astraea
 from Astraea.misc import db
@@ -96,7 +97,8 @@ async def stream(
                     file_path, direct = await YouTube.download(
                         vidid, mystic, video=status, videoid=True
                     )
-                except:
+                except Exception:
+                    LOGGER(__name__).exception("YouTube download failed for %s", vidid)
                     raise AssistantErr(_["play_16"])
                 await Astraea.join_call(
                     chat_id, original_chat_id, file_path, video=status
@@ -154,7 +156,8 @@ async def stream(
             file_path, direct = await YouTube.download(
                 vidid, mystic, videoid=True, video=status
             )
-        except:
+        except Exception:
+            LOGGER(__name__).exception("YouTube download failed for %s", vidid)
             raise AssistantErr(_["play_16"])
         if await is_active_chat(chat_id):
             await put_queue(

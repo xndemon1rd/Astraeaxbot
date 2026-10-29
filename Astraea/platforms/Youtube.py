@@ -20,6 +20,7 @@ from Astraea.utils.ytsearch import VideosSearch
 import config
 from Astraea.utils.database import is_on_off
 from Astraea.utils.formatters import time_to_seconds
+from Astraea.utils.ytopts import cli_args, common_opts
 
 
 async def shell_cmd(cmd):
@@ -148,6 +149,7 @@ class YouTubeAPI:
             link = link.split("&")[0]
         proc = await asyncio.create_subprocess_exec(
             "yt-dlp",
+            *cli_args(),
             "-g",
             "-f",
             "best[height<=?720][width<=?1280]",
@@ -210,7 +212,7 @@ class YouTubeAPI:
             link = self.base + link
         if "&" in link:
             link = link.split("&")[0]
-        ytdl_opts = {"quiet": True}
+        ytdl_opts = {**common_opts(), "quiet": True}
         ydl = yt_dlp.YoutubeDL(ytdl_opts)
         with ydl:
             formats_available = []
@@ -285,7 +287,7 @@ class YouTubeAPI:
                 "quiet": True,
                 "no_warnings": True,
             }
-            x = yt_dlp.YoutubeDL(ydl_optssx)
+            x = yt_dlp.YoutubeDL({**common_opts(), **ydl_optssx})
             info = x.extract_info(link, False)
             xyz = os.path.join(
                 "downloads", f"{info['id']}.{info['ext']}"
@@ -304,7 +306,7 @@ class YouTubeAPI:
                 "quiet": True,
                 "no_warnings": True,
             }
-            x = yt_dlp.YoutubeDL(ydl_optssx)
+            x = yt_dlp.YoutubeDL({**common_opts(), **ydl_optssx})
             info = x.extract_info(link, False)
             xyz = os.path.join(
                 "downloads", f"{info['id']}.{info['ext']}"
@@ -327,7 +329,7 @@ class YouTubeAPI:
                 "prefer_ffmpeg": True,
                 "merge_output_format": "mp4",
             }
-            x = yt_dlp.YoutubeDL(ydl_optssx)
+            x = yt_dlp.YoutubeDL({**common_opts(), **ydl_optssx})
             x.download([link])
 
         def song_audio_dl():
@@ -348,7 +350,7 @@ class YouTubeAPI:
                     }
                 ],
             }
-            x = yt_dlp.YoutubeDL(ydl_optssx)
+            x = yt_dlp.YoutubeDL({**common_opts(), **ydl_optssx})
             x.download([link])
 
         if songvideo:
@@ -368,6 +370,7 @@ class YouTubeAPI:
             else:
                 proc = await asyncio.create_subprocess_exec(
                     "yt-dlp",
+                    *cli_args(),
                     "-g",
                     "-f",
                     "best[height<=?720][width<=?1280]",

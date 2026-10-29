@@ -17,7 +17,7 @@ from config import BANNED_USERS
 from strings import get_command, get_string, helpers
 from Astraea import app
 from Astraea.misc import SUDOERS
-from Astraea.utils import help_pannel
+from Astraea.utils import help_pannel, menus
 from Astraea.utils.database import get_lang, is_commanddelete_on
 from Astraea.utils.decorators.language import (LanguageStart,
                                                   languageCB)
@@ -34,47 +34,44 @@ HELP_COMMAND = get_command("HELP_COMMAND")
     & ~filters.edited
     & ~BANNED_USERS
 )
-@app.on_callback_query(
-    filters.regex("settings_back_helper") & ~BANNED_USERS
-)
-async def helper_private(
-    client: app, update: Union[types.Message, types.CallbackQuery]
-):
-    is_callback = isinstance(update, types.CallbackQuery)
-    if is_callback:
+async def helper_private(client, message: Message):
+    if await is_commanddelete_on(message.chat.id):
         try:
-            await update.answer()
-        except:
+            await message.delete()
+        except Exception:
             pass
-        chat_id = update.message.chat.id
-        language = await get_lang(chat_id)
-        _ = get_string(language)
-        keyboard = help_pannel(_, True)
-        if update.message.photo:
-            await update.message.delete()
-            await update.message.reply_text(
-                _["help_1"], reply_markup=keyboard
-            )
-        else:
-            await update.edit_message_text(
-                _["help_1"], reply_markup=keyboard
-            )
-    else:
-        chat_id = update.chat.id
-        if await is_commanddelete_on(update.chat.id):
-            try:
-                await update.delete()
-            except:
-                pass
-        language = await get_lang(chat_id)
-        _ = get_string(language)
-        from Astraea.core import richtext
+    await menus.send_help_menu(message.chat.id)
 
-        await update.reply_text(
-            richtext.help_index(app.username),
-            parse_mode="html",
-            disable_web_page_preview=True,
-        )
+
+@app.on_callback_query(
+    filters.regex("settings_back_helper|hm:help") & ~BANNED_USERS
+)
+async def help_menu_cb(client, CallbackQuery):
+    try:
+        await CallbackQuery.answer()
+    except Exception:
+        pass
+    chat_id = CallbackQuery.message.chat.id
+    try:
+        await CallbackQuery.message.delete()
+    except Exception:
+        pass
+    await menus.send_help_menu(chat_id)
+
+
+@app.on_callback_query(filters.regex("hm:home") & ~BANNED_USERS)
+async def home_menu_cb(client, CallbackQuery):
+    try:
+        await CallbackQuery.answer()
+    except Exception:
+        pass
+    chat_id = CallbackQuery.message.chat.id
+    user = CallbackQuery.from_user
+    try:
+        await CallbackQuery.message.delete()
+    except Exception:
+        pass
+    await menus.send_home(chat_id, user.id, user.first_name)
 
 
 @app.on_message(
@@ -92,38 +89,28 @@ async def help_com_group(client, message: Message, _):
 
 
 @app.on_callback_query(filters.regex("help_callback") & ~BANNED_USERS)
-@languageCB
-async def helper_cb(client, CallbackQuery, _):
-    callback_data = CallbackQuery.data.strip()
-    cb = callback_data.split(None, 1)[1]
-    keyboard = help_back_markup(_)
-    if cb == "hb5":
-        if CallbackQuery.from_user.id not in SUDOERS:
-            return await CallbackQuery.answer(
-                "𝗢𝗻𝗹𝘆 𝗳𝗼𝗿 𝗦𝘂𝗱𝗼 𝗨𝘀𝗲𝗿𝘀", show_alert=True
-            )
-        else:
-            await CallbackQuery.edit_message_text(
-                helpers.HELP_5, reply_markup=keyboard
-            )
-            return await CallbackQuery.answer()
+async def helper_cb(client, CallbackQuery):
+    cb = CallbackQuery.data.strip().split(None, 1)[1]
+    pages = {
+        "hb1": helpers.HELP_1,
+        "hb2": helpers.HELP_2,
+        "hb3": helpers.HELP_3,
+        "hb4": helpers.HELP_4,
+        "hb5": helpers.HELP_5,
+    }
+    if cb not in pages:
+        return await CallbackQuery.answer()
+    if cb == "hb5" and CallbackQuery.from_user.id not in SUDOERS:
+        return await CallbackQuery.answer(
+            "𝗢𝗻𝗹𝘆 𝗳𝗼𝗿 𝗦𝘂𝗱𝗼 𝗨𝘀𝗲𝗿𝘀", show_alert=True
+        )
     try:
         await CallbackQuery.answer()
-    except:
+    except Exception:
         pass
-    if cb == "hb1":
-        await CallbackQuery.edit_message_text(
-            helpers.HELP_1, reply_markup=keyboard
-        )
-    elif cb == "hb2":
-        await CallbackQuery.edit_message_text(
-            helpers.HELP_2, reply_markup=keyboard
-        )
-    elif cb == "hb3":
-        await CallbackQuery.edit_message_text(
-            helpers.HELP_3, reply_markup=keyboard
-        )
-    elif cb == "hb4":
-        await CallbackQuery.edit_message_text(
-            helpers.HELP_4, reply_markup=keyboard
-        )
+    chat_id = CallbackQuery.message.chat.id
+    try:
+        await CallbackQuery.message.delete()
+    except Exception:
+        pass
+    await menus.send_help_page(chat_id, pages[cb])

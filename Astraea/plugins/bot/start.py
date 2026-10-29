@@ -23,7 +23,7 @@ from Astraea.core import richtext
 from Astraea.misc import SUDOERS
 from Astraea.plugins.play.playlist import del_plist_msg
 from Astraea.plugins.sudo.sudoers import sudoers_list
-from Astraea.utils import bot_sys_stats, botapi
+from Astraea.utils import bot_sys_stats, menus
 from Astraea.utils.database import (add_served_chat,
                                        add_served_user,
                                        blacklisted_chats,
@@ -67,10 +67,8 @@ async def start_comm(client, message: Message, _):
                 return await message.reply_text(helpers.HELP_5)
             if name in cat:
                 return await message.reply_text(cat[name])
-            return await message.reply_text(
-                richtext.help_index(app.username),
-                parse_mode="html",
-                disable_web_page_preview=True,
+            return await menus.send_help_menu(
+                message.chat.id, reply_to=message.message_id
             )
         if name[0:4] == "song":
             return await message.reply_text(_["song_2"])
@@ -209,95 +207,12 @@ async def start_comm(client, message: Message, _):
                     f"{message.from_user.mention} has just started bot to check <code>VIDEO INFORMATION</code>\n\n**USER ID:** {sender_id}\n**USER NAME:** {sender_name}",
                 )
     else:
-        username = app.username
-        rows = [
-            [
-                botapi.url_button(
-                    "⌜ ᴋɪᴅɴᴀᴩ ᴍᴇ ⌟",
-                    f"https://t.me/{username}?startgroup=true",
-                    botapi.BLUE,
-                ),
-                botapi.url_button(
-                    "⌜ ꜰᴇᴀᴛᴜʀᴇꜱ ⌟",
-                    f"https://t.me/{username}?start=help",
-                    botapi.RED,
-                ),
-            ]
-        ]
-        second = []
-        if config.SUPPORT_GROUP:
-            second.append(
-                botapi.url_button(
-                    "⌜ ꜱᴜᴩᴩᴏʀᴛ ⌟", config.SUPPORT_GROUP, botapi.RED
-                )
-            )
-        if config.SUPPORT_CHANNEL:
-            second.append(
-                botapi.url_button(
-                    "⌜ ᴄʜᴀɴɴᴇʟ ⌟", config.SUPPORT_CHANNEL, botapi.BLUE
-                )
-            )
-        if second:
-            rows.append(second)
-        from Astraea.utils.levels import get_plays, level_for
-
-        try:
-            user_level = level_for(await get_plays(message.from_user.id))
-        except Exception:
-            user_level = 0
-        text = richtext.dm_start_text(
-            richtext.mention(
-                message.from_user.id, message.from_user.first_name
-            ),
-            user_level,
-        )
-        sent = await botapi.send_styled(
+        await menus.send_home(
             message.chat.id,
-            text,
-            rows,
-            photo=config.START_IMG_URL or None,
-            reply_to_message_id=message.message_id,
+            message.from_user.id,
+            message.from_user.first_name,
+            reply_to=message.message_id,
         )
-        if not sent and config.START_IMG_URL:
-            sent = await botapi.send_styled(
-                message.chat.id,
-                text,
-                rows,
-                reply_to_message_id=message.message_id,
-            )
-        if not sent:
-            # Plain (uncoloured) buttons if the Bot API call failed.
-            plain = InlineKeyboardMarkup(
-                [
-                    [
-                        InlineKeyboardButton(b["text"], url=b["url"])
-                        for b in r
-                    ]
-                    for r in rows
-                ]
-            )
-            if config.START_IMG_URL:
-                try:
-                    await message.reply_photo(
-                        photo=config.START_IMG_URL,
-                        caption=text,
-                        parse_mode="html",
-                        reply_markup=plain,
-                    )
-                except Exception:
-                    await message.reply_text(
-                        text,
-                        parse_mode="html",
-                        disable_web_page_preview=True,
-                        reply_markup=plain,
-                    )
-            else:
-                await message.reply_text(
-                    text,
-                    parse_mode="html",
-                    disable_web_page_preview=True,
-                    reply_markup=plain,
-                )
         if await is_on_off(config.LOG):
             sender_id = message.from_user.id
             sender_name = message.from_user.first_name
@@ -315,18 +230,10 @@ async def start_comm(client, message: Message, _):
 )
 @LanguageStart
 async def testbot(client, message: Message, _):
-    return await message.reply_text(
-        richtext.group_start_text(
-            message.chat.title,
-            config.MUSIC_BOT_NAME,
-            richtext.group_links(
-                app.username,
-                config.SUPPORT_GROUP,
-                config.SUPPORT_CHANNEL,
-            ),
-        ),
-        parse_mode="html",
-        disable_web_page_preview=True,
+    return await menus.send_group_start(
+        message.chat.id,
+        message.chat.title,
+        reply_to=message.message_id,
     )
 
 
@@ -361,19 +268,11 @@ async def welcome(client, message: Message):
                     )
                     return await app.leave_chat(chat_id)
                 userbot = await get_assistant(message.chat.id)
-                await message.reply_text(
-                    richtext.welcome_text(
-                        config.MUSIC_BOT_NAME,
-                        userbot.username,
-                        userbot.id,
-                        richtext.group_links(
-                            app.username,
-                            config.SUPPORT_GROUP,
-                            config.SUPPORT_CHANNEL,
-                        ),
-                    ),
-                    parse_mode="html",
-                    disable_web_page_preview=True,
+                await menus.send_group_welcome(
+                    message.chat.id,
+                    userbot.username,
+                    userbot.id,
+                    reply_to=message.message_id,
                 )
             if member.id in config.OWNER_ID:
                 return await message.reply_text(

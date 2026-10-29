@@ -24,4 +24,4 @@ spotipy
 tgcrypto
 youtube-search
 youtube-search-python
-yt-dlp
+yt-dlp[default]

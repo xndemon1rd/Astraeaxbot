@@ -16,6 +16,8 @@ import re
 
 import yt_dlp
 
+from Astraea.utils.ytopts import common_opts
+
 log = logging.getLogger("Astraea.ytsearch")
 
 _VIDEO_ID = re.compile(
@@ -69,6 +71,7 @@ def _to_result(info):
 
 def _ytdlp_search(query, limit):
     opts = {
+        **common_opts(),
         "quiet": True,
         "no_warnings": True,
         "skip_download": True,
