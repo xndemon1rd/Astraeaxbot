@@ -25,3 +25,4 @@ tgcrypto
 youtube-search
 youtube-search-python
 yt-dlp[default]
+bgutil-ytdlp-pot-provider==2.0.0

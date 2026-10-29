@@ -83,8 +83,16 @@ async def send_help_page(chat_id, text):
     )
 
 
-def link_rows():
-    """Kidnap Me / Features, then Support / Channel (red + blue)."""
+def link_rows(dm=False):
+    """Start-message buttons, attached under the text (reference layout):
+
+        [        ⌜ kidnap me ⌟        ]
+        [ developer ✔ ][ ❄ support ❄ ]
+        [    help & commands ❓       ]
+
+    In a private chat the help button opens the help menu in place; in groups
+    it deep-links to the bot's DM.
+    """
     username = app.username
     rows = [
         [
@@ -92,30 +100,45 @@ def link_rows():
                 "⌜ ᴋɪᴅɴᴀᴩ ᴍᴇ ⌟",
                 f"https://t.me/{username}?startgroup=true",
                 botapi.BLUE,
-            ),
-            botapi.url_button(
-                "⌜ ꜰᴇᴀᴛᴜʀᴇꜱ ⌟",
-                f"https://t.me/{username}?start=help",
-                botapi.RED,
-            ),
+            )
         ]
     ]
     second = []
+    dev_link = getattr(config, "DEVELOPER_LINK", None) or config.SUPPORT_CHANNEL
+    if dev_link:
+        second.append(
+            botapi.url_button(
+                f"{sc(getattr(config, 'DEVELOPER_NAME', 'Team Aqua'))} ✔",
+                dev_link,
+                botapi.BLUE,
+            )
+        )
     if config.SUPPORT_GROUP:
         second.append(
-            botapi.url_button("⌜ ꜱᴜᴩᴩᴏʀᴛ ⌟", config.SUPPORT_GROUP, botapi.RED)
-        )
-    if config.SUPPORT_CHANNEL:
-        second.append(
-            botapi.url_button("⌜ ᴄʜᴀɴɴᴇʟ ⌟", config.SUPPORT_CHANNEL, botapi.BLUE)
+            botapi.url_button(
+                "❄ ꜱᴜᴩᴩᴏʀᴛ ❄", config.SUPPORT_GROUP, botapi.GREEN
+            )
         )
     if second:
         rows.append(second)
+    help_label = "ʜᴇʟᴘ & ᴄᴏᴍᴍᴀɴᴅꜱ ❓"
+    if dm:
+        rows.append([botapi.callback_button(help_label, HELP_CB, botapi.BLUE)])
+    else:
+        rows.append(
+            [
+                botapi.url_button(
+                    help_label,
+                    f"https://t.me/{username}?start=help",
+                    botapi.BLUE,
+                )
+            ]
+        )
     return rows
 
 
 async def send_home(chat_id, user_id, first_name, reply_to=None):
-    rows = link_rows()
+    rows = link_rows(dm=True)
     try:
         level = level_for(await get_plays(user_id))
     except Exception:

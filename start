@@ -1,2 +1,22 @@
 pip3 install -U "yt-dlp[default]" >/dev/null 2>&1 || true
+
+# Aqua PO-token generator: a local server that yt-dlp asks for YouTube PO tokens.
+BGUTIL_MAIN=/opt/bgutil-ytdlp-pot-provider/server/build/main.js
+BGUTIL_NODE=/opt/node22/bin/node
+if [ "${BGUTIL_DISABLED:-false}" != "true" ] && [ -x "$BGUTIL_NODE" ] && [ -f "$BGUTIL_MAIN" ]; then
+    "$BGUTIL_NODE" "$BGUTIL_MAIN" --port 4416 &
+    BGUTIL_PID=$!
+    trap 'kill "$BGUTIL_PID" 2>/dev/null || true' EXIT TERM INT
+    # wait (max ~20s) so the first /play does not race the server
+    for _ in $(seq 1 20); do
+        if python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4416/ping', timeout=1)" >/dev/null 2>&1; then
+            echo "Aqua PO-token generator ready."
+            break
+        fi
+        sleep 1
+    done
+else
+    echo "Aqua PO-token generator not started (disabled or not installed)." >&2
+fi
+
 python3 -m Astraea

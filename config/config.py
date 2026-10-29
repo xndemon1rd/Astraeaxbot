@@ -174,6 +174,8 @@ autoclean = []
 
 
 # Images
+DEVELOPER_NAME = getenv("DEVELOPER_NAME", "") or "Team Aqua"
+DEVELOPER_LINK = getenv("DEVELOPER_LINK", "") or SUPPORT_CHANNEL
 START_IMG_URL = getenv("START_IMG_URL", None)
 HELP_IMG_URL = getenv("HELP_IMG_URL", None)  # falls back to START_IMG_URL
 

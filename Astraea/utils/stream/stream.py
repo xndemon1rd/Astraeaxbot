@@ -152,8 +152,13 @@ async def stream(
             file_path, direct = await YouTube.download(
                 vidid, mystic, videoid=True, video=status
             )
-        except Exception:
+        except Exception as e:
             LOGGER(__name__).exception("YouTube download failed for %s", vidid)
+            if "confirm you" in str(e) and "bot" in str(e):
+                LOGGER(__name__).error(
+                    "YouTube is blocking this server. Add fresh cookies "
+                    "(YT_COOKIES_B64 / YT_COOKIES_URL / cookies.txt)."
+                )
             raise AssistantErr(_["play_16"])
         if await is_active_chat(chat_id):
             await put_queue(

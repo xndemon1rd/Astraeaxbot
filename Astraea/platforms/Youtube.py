@@ -382,7 +382,17 @@ class YouTubeAPI:
                     return
         else:
             direct = True
-            downloaded_file = await loop.run_in_executor(
-                None, audio_dl
-            )
+            try:
+                downloaded_file = await loop.run_in_executor(
+                    None, audio_dl
+                )
+            except Exception:
+                # YouTube failed (bot check, geo block, ...): try the backup API
+                from Astraea.platforms import Fallback
+
+                downloaded_file = await Fallback.fetch(
+                    link, is_id=False, video=False
+                )
+                if not downloaded_file:
+                    raise
         return downloaded_file, direct
