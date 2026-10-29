@@ -16,6 +16,13 @@ from pytgcalls import PyTgCalls, StreamType
 from pytgcalls.exceptions import (AlreadyJoinedError,
                                   NoActiveGroupCall,
                                   TelegramServerError)
+
+try:
+    from pytgcalls.exceptions import NoAudioSourceFound
+except ImportError:  # older/newer py-tgcalls: still catch it by name below
+
+    class NoAudioSourceFound(Exception):
+        pass
 from pytgcalls.types import (JoinedGroupCallParticipant,
                              LeftGroupCallParticipant, Update)
 from pytgcalls.types.input_stream import AudioPiped, AudioVideoPiped
@@ -48,6 +55,32 @@ from Astraea.utils.thumbnails import gen_thumb
 autoend = {}
 counter = {}
 AUTO_END_TIME = 3
+
+
+def _is_no_audio(e: Exception) -> bool:
+    return isinstance(e, NoAudioSourceFound) or (
+        "NoAudioSourceFound" in type(e).__name__
+        or "NoAudioSourceFound" in str(e)
+    )
+
+
+def _build_stream(link, video, audio_q, video_q):
+    if video:
+        return AudioVideoPiped(
+            link, audio_parameters=audio_q, video_parameters=video_q
+        )
+    return AudioPiped(link, audio_parameters=audio_q)
+
+
+async def _recover_link(link):
+    """Local file for a stream link that ffmpeg could not read, or None."""
+    if not (isinstance(link, str) and link.startswith("http")):
+        return None
+    try:
+        return await YouTube.recover(link)
+    except Exception:
+        LOGGER(__name__).exception("Could not recover audio source")
+        return None
 
 
 async def _clear_(chat_id):
@@ -146,23 +179,28 @@ class Call(PyTgCalls):
         self, chat_id: int, link: str, video: Union[bool, str] = None
     ):
         assistant = await group_assistant(self, chat_id)
-        audio_stream_quality = await get_audio_bitrate(chat_id)
-        video_stream_quality = await get_video_bitrate(chat_id)
-        stream = (
-            AudioVideoPiped(
-                link,
-                audio_parameters=audio_stream_quality,
-                video_parameters=video_stream_quality,
+        await self._change(assistant, chat_id, link, video)
+
+    async def _change(self, assistant, chat_id, link, video=None):
+        """change_stream that survives NoAudioSourceFound (re-downloads once)."""
+        aq = await get_audio_bitrate(chat_id)
+        vq = await get_video_bitrate(chat_id)
+        try:
+            return await assistant.change_stream(
+                chat_id, _build_stream(link, video, aq, vq)
             )
-            if video
-            else AudioPiped(
-                link, audio_parameters=audio_stream_quality
+        except Exception as e:
+            if video and not _is_no_audio(e):
+                raise
+            local = await _recover_link(link)
+            if not local:
+                raise
+            LOGGER(__name__).warning(
+                "Stream URL unreadable (%s); playing the downloaded file", e
             )
-        )
-        await assistant.change_stream(
-            chat_id,
-            stream,
-        )
+            return await assistant.change_stream(
+                chat_id, _build_stream(local, video, aq, vq)
+            )
 
     async def seek_stream(
         self, chat_id, file_path, to_seek, duration, mode
@@ -265,34 +303,46 @@ class Call(PyTgCalls):
         assistant = await group_assistant(self, chat_id)
         audio_stream_quality = await get_audio_bitrate(chat_id)
         video_stream_quality = await get_video_bitrate(chat_id)
-        stream = (
-            AudioVideoPiped(
-                link,
-                audio_parameters=audio_stream_quality,
-                video_parameters=video_stream_quality,
-            )
-            if video
-            else AudioPiped(
-                link, audio_parameters=audio_stream_quality
-            )
+        stream = _build_stream(
+            link, video, audio_stream_quality, video_stream_quality
         )
-        try:
+
+        async def _join(st):
             await assistant.join_group_call(
                 chat_id,
-                stream,
+                st,
                 stream_type=StreamType().pulse_stream,
             )
+
+        try:
+            try:
+                await _join(stream)
+            except NoActiveGroupCall:
+                raise
+            except PeerIdInvalid:
+                raise
+            except Exception as e:
+                if not _is_no_audio(e):
+                    raise
+                local = await _recover_link(link)
+                if not local:
+                    raise AssistantErr(
+                        "**No Audio Source Found**\n\nCould not read audio for this track. Please try playing it again or play another song."
+                    )
+                LOGGER(__name__).warning(
+                    "Stream URL unreadable (%s); playing the downloaded file", e
+                )
+                stream = _build_stream(
+                    local, video, audio_stream_quality, video_stream_quality
+                )
+                await _join(stream)
         except (NoActiveGroupCall, PeerIdInvalid):
             try:
                 await self.join_assistant(original_chat_id, chat_id)
             except Exception as e:
                 raise e
             try:
-                await assistant.join_group_call(
-                    chat_id,
-                    stream,
-                    stream_type=StreamType().pulse_stream,
-                )
+                await _join(stream)
             except Exception as e:
                 LOGGER(__name__).exception(
                     "Assistant could not join the voice chat of %s", chat_id
@@ -423,7 +473,7 @@ class Call(PyTgCalls):
                     )
                 )
                 try:
-                    await client.change_stream(chat_id, stream)
+                    await self._change(client, chat_id, file_path, str(streamtype) == "video")
                 except Exception:
                     return await app.send_message(
                         original_chat_id,
@@ -479,7 +529,7 @@ class Call(PyTgCalls):
                     )
                 )
                 try:
-                    await client.change_stream(chat_id, stream)
+                    await self._change(client, chat_id, queued, str(streamtype) == "video")
                 except Exception:
                     return await app.send_message(
                         original_chat_id,

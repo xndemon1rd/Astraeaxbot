@@ -7,6 +7,7 @@ import asyncio
 import glob
 import os
 import re
+import time
 from typing import Union
 
 import aiohttp
@@ -23,6 +24,41 @@ from Astraea.utils.ytopts import cli_args, common_opts
 _ID_RE = re.compile(r"(?:v=|youtu\.be/|shorts/|live/)([0-9A-Za-z_-]{11})")
 _PARTIAL = (".part", ".ytdl", ".temp", ".tmp")
 _inflight = {}  # video id -> asyncio.Task (background cache downloads)
+_url_cache = {}  # video id -> (expiry, verified stream url)
+_URL_TTL = 20 * 60
+_STREAM_FMT = (
+    "bestaudio[ext=m4a][protocol^=http]/bestaudio[protocol^=http]"
+    "/bestaudio/best"
+)
+
+
+async def probe_audio(url: str, timeout: float = 8.0) -> bool:
+    """True if ffprobe can open ``url`` and finds an audio stream.
+
+    This is exactly what py-tgcalls needs; when it fails the call would raise
+    NoAudioSourceFound, so such URLs are never handed to it.
+    """
+    proc = None
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            "ffprobe", "-v", "error",
+            "-rw_timeout", str(int(timeout * 1_000_000)),
+            "-select_streams", "a:0",
+            "-show_entries", "stream=codec_type",
+            "-of", "csv=p=0",
+            url,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL,
+        )
+        out, _ = await asyncio.wait_for(proc.communicate(), timeout)
+        return b"audio" in out
+    except Exception:
+        if proc and proc.returncode is None:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+        return False
 
 
 def _fast_play() -> bool:
@@ -397,34 +433,83 @@ class YouTubeAPI:
             hit = cached_file(vid)
             if hit:  # already on disk: starts instantly, no network
                 return hit, True
-            if _fast_play():
-                try:
-                    url = await loop.run_in_executor(None, self._audio_url, link)
-                except Exception:
-                    url = None
+            if _fast_play() and vid:
+                url = None
+                hit_url = _url_cache.get(vid)
+                if hit_url and hit_url[0] > time.time():
+                    url = hit_url[1]
+                else:
+                    try:
+                        url = await loop.run_in_executor(
+                            None, self._audio_url, link
+                        )
+                    except Exception:
+                        url = None
+                    # never hand an unreadable URL to the voice chat
+                    if url and not await probe_audio(url):
+                        url = None
+                    if url:
+                        _url_cache[vid] = (time.time() + _URL_TTL, url)
                 if url:
                     # play from the stream right away, cache in the background
                     self.prefetch(vid)
                     return url, None
-            try:
-                downloaded_file = await loop.run_in_executor(
-                    None, audio_dl
-                )
-            except Exception:
-                # YouTube failed (bot check, geo block, ...): try the backup API
-                from Astraea.platforms import Fallback
-
-                downloaded_file = await Fallback.fetch(
-                    link, is_id=False, video=False
-                )
-                if not downloaded_file:
-                    raise
+            downloaded_file = await self.download_file(link)
         return downloaded_file, direct
+
+    async def download_file(self, link: str):
+        """Local audio file for ``link`` (yt-dlp, then the backup API)."""
+        loop = asyncio.get_running_loop()
+        vid = _video_id(link)
+        hit = cached_file(vid)
+        if hit:
+            return hit
+
+        def audio_dl():
+            opts = {
+                "format": "bestaudio[ext=m4a]/bestaudio/best",
+                "outtmpl": "downloads/%(id)s.%(ext)s",
+                "geo_bypass": True,
+                "nocheckcertificate": True,
+                "quiet": True,
+                "no_warnings": True,
+                "noplaylist": True,
+                "concurrent_fragment_downloads": 4,
+            }
+            x = yt_dlp.YoutubeDL({**common_opts(), **opts})
+            info = x.extract_info(link, download=True)
+            return x.prepare_filename(info)
+
+        try:
+            path = await loop.run_in_executor(None, audio_dl)
+            if path and os.path.exists(path) and os.path.getsize(path) > 0:
+                return path
+        except Exception:
+            pass
+        from Astraea.platforms import Fallback
+
+        path = await Fallback.fetch(link, is_id=False, video=False)
+        if not path:
+            raise RuntimeError("could not get an audio source for " + link)
+        return path
+
+    async def recover(self, link: str):
+        """A playable local file for a stream URL / link that just failed."""
+        vid = _video_id(link)
+        if not vid:  # a resolved stream URL: find which track it belonged to
+            for k, (_, u) in list(_url_cache.items()):
+                if u == link:
+                    vid = k
+                    break
+        if vid:
+            _url_cache.pop(vid, None)
+            return await self.download_file(self.base + vid)
+        return None
 
     def _audio_url(self, link: str):
         """Direct audio stream URL (no download).  Runs in a thread."""
         opts = {
-            "format": "bestaudio[ext=m4a]/bestaudio/best",
+            "format": _STREAM_FMT,
             "geo_bypass": True,
             "nocheckcertificate": True,
             "quiet": True,
