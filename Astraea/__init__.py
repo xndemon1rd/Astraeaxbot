@@ -7,6 +7,7 @@
 #
 # All rights reserved.
 
+from Astraea.core import pyrogram_patch  # noqa: F401  (must be first)
 from Astraea.core.bot import AstraeaBot
 from Astraea.core.dir import dirr
 from Astraea.core.git import git
