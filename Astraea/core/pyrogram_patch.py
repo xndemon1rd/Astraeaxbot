@@ -8,6 +8,7 @@
 #    Telegram can send on the very first packet when the clock is slightly off.
 
 import asyncio
+import base64
 
 from pyrogram import utils
 from pyrogram.errors import BadMsgNotification
@@ -48,3 +49,20 @@ async def start_client(client, attempts: int = 5):
             if attempt == attempts:
                 raise
             await asyncio.sleep(3)
+
+
+def normalize_session_string(value):
+    """Convert Pyrogram v2 / old-format session strings to the Pyrogram 1.4.x
+    format so they can be used with this bot. Other values are returned as is."""
+    s = str(value).strip()
+    try:
+        raw = base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+    except Exception:
+        return s
+    if len(raw) == 271:  # Pyrogram 2.x: dc_id, api_id, test_mode, key, user_id, is_bot
+        raw = raw[:1] + raw[5:]
+    elif len(raw) == 263:  # old format with a 32-bit user id
+        raw = raw[:258] + b"\x00\x00\x00\x00" + raw[258:]
+    else:
+        return s
+    return base64.urlsafe_b64encode(raw).decode().rstrip("=")

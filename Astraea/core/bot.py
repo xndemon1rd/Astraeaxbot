@@ -11,7 +11,7 @@ import asyncio
 import sys
 
 from pyrogram import Client
-from pyrogram.errors import BadMsgNotification
+from pyrogram.errors import BadMsgNotification, FloodWait
 from pyrogram.types import BotCommand
 
 import config
@@ -33,17 +33,25 @@ class AstraeaBot(Client):
         # Telegram can reject the first packet with "msg_id is too low"
         # (BadMsgNotification 16). Pyrogram syncs its clock from the reply,
         # so retrying a few times normally fixes it.
-        for attempt in range(1, 6):
+        attempt = 0
+        while True:
             try:
                 await super().start()
                 break
             except BadMsgNotification as e:
+                attempt += 1
                 LOGGER(__name__).warning(
                     f"Time sync error ({e}). Retrying {attempt}/5..."
                 )
-                if attempt == 5:
+                if attempt >= 5:
                     raise
                 await asyncio.sleep(3)
+            except FloodWait as e:
+                wait = getattr(e, "value", None) or getattr(e, "x", None) or 60
+                LOGGER(__name__).warning(
+                    f"Telegram FloodWait: waiting {wait} seconds before logging in again..."
+                )
+                await asyncio.sleep(int(wait) + 5)
         get_me = await self.get_me()
         self.username = get_me.username
         self.id = get_me.id
