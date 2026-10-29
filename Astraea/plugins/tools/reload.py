@@ -15,6 +15,7 @@ from Astraea.misc import db
 from Astraea.utils.database import get_authuser_names, get_cmode
 from Astraea.utils.decorators import (ActualAdminCB, AdminActual,
                                          language)
+from Astraea.utils import botapi
 from Astraea.utils.formatters import alpha_to_int
 
 ### Multi-Lang Commands
@@ -85,20 +86,11 @@ async def restartbot(client, message: Message, _):
 
 @app.on_callback_query(filters.regex("close") & ~BANNED_USERS)
 async def close_menu(_, CallbackQuery):
+    await botapi.delete_pressed(CallbackQuery)
     try:
-        await CallbackQuery.message.delete()
         await CallbackQuery.answer()
-    except:
-        return
-
-
-@app.on_callback_query(filters.regex("close") & ~BANNED_USERS)
-async def close_menu(_, CallbackQuery):
-    try:
-        await CallbackQuery.message.delete()
-        await CallbackQuery.answer()
-    except:
-        return
+    except Exception:
+        pass
 
 
 @app.on_callback_query(

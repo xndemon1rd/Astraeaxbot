@@ -60,15 +60,40 @@ def rich_enabled() -> bool:
 
 
 def rich_button(text, url=None, callback_data=None, style=None):
-    """Inline ``<tg-button>`` pill for use *inside* a rich message's text."""
+    """``<tg-button>`` for use inside a ``<tg-button-row>`` of a rich message.
+
+    URL button: ``type="url" url=...``; callback button:
+    ``type="callback_data" data=...`` (Bot API 10.3 rich HTML)."""
     st = ""
     if colors_enabled():
         st = f' style="{resolve(text=text, callback_data=callback_data, url=url, style=style)}"'
+    label = _html.escape(str(text), quote=False)
     if callback_data:
-        return f'<tg-button callback_data="{_html.escape(str(callback_data))}"{st}>{text}</tg-button>'
+        data = _html.escape(str(callback_data), quote=True)
+        return f'<tg-button type="callback_data" data="{data}"{st}>{label}</tg-button>'
     if url:
-        return f'<tg-button url="{_html.escape(str(url))}"{st}>{text}</tg-button>'
-    return f"<tg-button{st}>{text}</tg-button>"
+        link = _html.escape(str(url), quote=True)
+        return f'<tg-button type="url" url="{link}"{st}>{label}</tg-button>'
+    return ""
+
+
+def rows_to_rich(rows):
+    """Bot API button rows (url_button / callback_button dicts) -> one
+    ``<tg-button-row>`` per row, placed inside the message bubble."""
+    out = ""
+    for row in rows:
+        btns = "".join(
+            rich_button(
+                b["text"],
+                url=b.get("url"),
+                callback_data=b.get("callback_data"),
+                style=b.get("style"),
+            )
+            for b in row
+        )
+        if btns:
+            out += f"<tg-button-row>{btns}</tg-button-row>"
+    return out
 
 
 def to_rich_html(text, photo=None):
@@ -94,7 +119,7 @@ async def send_rich(
     photo=None,
     reply_to_message_id=None,
 ):
-    """sendRichMessage with coloured inline buttons.  True on success.
+    """sendRichMessage with the coloured buttons inside the bubble.  True on success.
 
     If Telegram cannot fetch the image the message is retried without it.
     If the method does not exist (old Bot API server) rich sending is switched
@@ -108,8 +133,8 @@ async def send_rich(
             "chat_id": chat_id,
             "rich_message": {
                 "html": to_rich_html(text, photo if with_photo else None)
+                + rows_to_rich(rows)
             },
-            "reply_markup": {"inline_keyboard": rows},
         }
         if reply_to_message_id:
             payload["reply_parameters"] = {
@@ -203,6 +228,46 @@ def to_pyrogram(rows):
                 )
         out.append(line)
     return InlineKeyboardMarkup(out)
+
+
+async def delete_message(chat_id, message_id):
+    """Bot API deleteMessage.  True on success."""
+    url = f"https://api.telegram.org/bot{config.BOT_TOKEN}/deleteMessage"
+    try:
+        timeout = aiohttp.ClientTimeout(total=15)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.post(
+                url, json={"chat_id": chat_id, "message_id": message_id}
+            ) as resp:
+                data = await resp.json()
+        return bool(data.get("ok"))
+    except Exception:
+        log.exception("Bot API deleteMessage request crashed")
+        return False
+
+
+async def delete_pressed(callback_query):
+    """Delete the message a button was pressed on.
+
+    Pyrogram 1.4.16 cannot parse rich messages (message.chat is missing and
+    message.delete() raises), so fall back to the Bot API in that case.
+    The user-id fallback for the chat is only right in private chats, which
+    is where the menu callbacks live."""
+    msg = getattr(callback_query, "message", None)
+    if msg is None:
+        return False
+    try:
+        await msg.delete()
+        return True
+    except Exception:
+        pass
+    message_id = getattr(msg, "message_id", None)
+    if not message_id:
+        return False
+    chat_id = getattr(getattr(msg, "chat", None), "id", None)
+    return await delete_message(
+        chat_id or callback_query.from_user.id, message_id
+    )
 
 
 async def deliver(chat_id, text, rows, photo=None, reply_to=None):

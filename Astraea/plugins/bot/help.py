@@ -13,7 +13,7 @@ from config import BANNED_USERS
 from strings import get_command, get_string, helpers
 from Astraea import app
 from Astraea.misc import SUDOERS
-from Astraea.utils import help_pannel, menus
+from Astraea.utils import botapi, help_pannel, menus
 from Astraea.utils.database import get_lang, is_commanddelete_on
 from Astraea.utils.decorators.language import (LanguageStart,
                                                   languageCB)
@@ -57,10 +57,7 @@ async def help_menu_cb(client, CallbackQuery):
     except Exception:
         pass
     chat_id = _cb_chat_id(CallbackQuery)
-    try:
-        await CallbackQuery.message.delete()
-    except Exception:
-        pass
+    await botapi.delete_pressed(CallbackQuery)
     await menus.send_help_menu(chat_id)
 
 
@@ -72,10 +69,7 @@ async def home_menu_cb(client, CallbackQuery):
         pass
     chat_id = _cb_chat_id(CallbackQuery)
     user = CallbackQuery.from_user
-    try:
-        await CallbackQuery.message.delete()
-    except Exception:
-        pass
+    await botapi.delete_pressed(CallbackQuery)
     await menus.send_home(chat_id, user.id, user.first_name)
 
 
@@ -114,8 +108,5 @@ async def helper_cb(client, CallbackQuery):
     except Exception:
         pass
     chat_id = _cb_chat_id(CallbackQuery)
-    try:
-        await CallbackQuery.message.delete()
-    except Exception:
-        pass
+    await botapi.delete_pressed(CallbackQuery)
     await menus.send_help_page(chat_id, pages[cb])
