@@ -10,7 +10,7 @@
 from pyrogram.types import (InlineKeyboardButton,
                             InlineKeyboardMarkup,
                             InlineQueryResultPhoto)
-from youtubesearchpython.__future__ import VideosSearch
+from Astraea.utils.ytsearch import VideosSearch
 
 from config import BANNED_USERS, MUSIC_BOT_NAME
 from Astraea import app

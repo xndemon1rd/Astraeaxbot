@@ -123,7 +123,7 @@ def assistant_started_text(name, user_id, username):
 
 def group_links(bot_username, support_group=None, support_channel=None):
     parts = [
-        link("🗒 ᴄᴏᴍᴍᴀɴᴅs", f"https://t.me/{bot_username}?start=help"),
+        link("⌜ ꜰᴇᴀᴛᴜʀᴇꜱ ⌟", f"https://t.me/{bot_username}?start=help"),
     ]
     if support_group:
         parts.append(link("📨 sᴜᴘᴘᴏʀᴛ", support_group))

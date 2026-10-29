@@ -64,44 +64,28 @@ def private_panel(_, BOT_USERNAME, OWNER: Union[bool, int] = None):
     buttons = [
         [
             InlineKeyboardButton(
-                text="⌜ ᴀᴅᴅ ᴍᴇ ᴛᴏ ʏᴏᴜʀ ɢʀᴏᴜᴘ ⌟",
+                text="⌜ ᴋɪᴅɴᴀᴩ ᴍᴇ ⌟",
                 url=f"https://t.me/{username}?startgroup=true",
-            )
+            ),
+            InlineKeyboardButton(
+                text="⌜ ꜰᴇᴀᴛᴜʀᴇꜱ ⌟",
+                callback_data="settings_back_helper",
+            ),
         ],
     ]
     row = []
-    if OWNER:
-        row.append(
-            InlineKeyboardButton(
-                text="ᴅᴇᴠᴇʟᴏᴘᴇʀ ✔️", url=f"tg://user?id={OWNER}"
-            )
-        )
     if SUPPORT_GROUP:
         row.append(
             InlineKeyboardButton(
-                text="❄️sᴜᴘᴘᴏʀᴛ❄️", url=f"{SUPPORT_GROUP}"
+                text="⌜ ꜱᴜᴩᴩᴏʀᴛ ⌟", url=f"{SUPPORT_GROUP}"
+            )
+        )
+    if SUPPORT_CHANNEL:
+        row.append(
+            InlineKeyboardButton(
+                text="⌜ ᴄʜᴀɴɴᴇʟ ⌟", url=f"{SUPPORT_CHANNEL}"
             )
         )
     if row:
         buttons.append(row)
-    if SUPPORT_CHANNEL:
-        buttons.append(
-            [
-                InlineKeyboardButton(
-                    text="📢 ᴄʜᴀɴɴᴇʟ", url=f"{SUPPORT_CHANNEL}"
-                )
-            ]
-        )
-    buttons.append(
-        [
-            InlineKeyboardButton(
-                text="⚙️ sᴇᴛᴛɪɴɢs",
-                callback_data="settings_helper",
-            ),
-            InlineKeyboardButton(
-                text="ʜᴇʟᴘ & ᴄᴏᴍᴍᴀɴᴅs ❓",
-                callback_data="settings_back_helper",
-            ),
-        ]
-    )
     return buttons

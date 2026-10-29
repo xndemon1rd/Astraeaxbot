@@ -21,6 +21,7 @@ from config import BANNED_USERS, lyrical
 from strings import get_command
 from Astraea import (Apple, Resso, SoundCloud, Spotify, Telegram,
                         YouTube, app)
+from Astraea.logging import LOGGER
 from Astraea.core.call import Astraea
 from Astraea.utils import seconds_to_min, time_to_seconds
 from Astraea.utils.channelplay import get_channeplayCB
@@ -187,8 +188,8 @@ async def play_commnd(
                         config.PLAYLIST_FETCH_LIMIT,
                         message.from_user.id,
                     )
-                except Exception as e:
-                    print(e)
+                except Exception:
+                    LOGGER(__name__).exception("YouTube link handling failed for %r", url)
                     return await mystic.edit_text(_["play_3"])
                 streamtype = "playlist"
                 plist_type = "yt"
@@ -201,8 +202,8 @@ async def play_commnd(
             else:
                 try:
                     details, track_id = await YouTube.track(url)
-                except Exception as e:
-                    print(e)
+                except Exception:
+                    LOGGER(__name__).exception("YouTube link handling failed for %r", url)
                     return await mystic.edit_text(_["play_3"])
                 streamtype = "youtube"
                 img = details["thumb"]
@@ -387,6 +388,7 @@ async def play_commnd(
         try:
             details, track_id = await YouTube.track(query)
         except Exception:
+            LOGGER(__name__).exception("YouTube.track failed for query %r", query)
             return await mystic.edit_text(_["play_3"])
         streamtype = "youtube"
     if str(playmode) == "Direct":

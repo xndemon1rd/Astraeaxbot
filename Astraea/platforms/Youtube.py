@@ -15,7 +15,7 @@ from typing import Union
 import aiohttp
 import yt_dlp
 from pyrogram.types import Message
-from youtubesearchpython.__future__ import VideosSearch
+from Astraea.utils.ytsearch import VideosSearch
 
 import config
 from Astraea.utils.database import is_on_off

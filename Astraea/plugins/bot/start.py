@@ -12,7 +12,7 @@ import asyncio
 from pyrogram import filters
 from pyrogram.types import (InlineKeyboardButton,
                             InlineKeyboardMarkup, Message)
-from youtubesearchpython.__future__ import VideosSearch
+from Astraea.utils.ytsearch import VideosSearch
 
 import config
 from config import BANNED_USERS
@@ -23,7 +23,7 @@ from Astraea.core import richtext
 from Astraea.misc import SUDOERS
 from Astraea.plugins.play.playlist import del_plist_msg
 from Astraea.plugins.sudo.sudoers import sudoers_list
-from Astraea.utils import bot_sys_stats
+from Astraea.utils import bot_sys_stats, botapi
 from Astraea.utils.database import (add_served_chat,
                                        add_served_user,
                                        blacklisted_chats,
@@ -209,27 +209,36 @@ async def start_comm(client, message: Message, _):
                     f"{message.from_user.mention} has just started bot to check <code>VIDEO INFORMATION</code>\n\n**USER ID:** {sender_id}\n**USER NAME:** {sender_name}",
                 )
     else:
-        link_parts = [
-            richtext.link(
-                "⌜ ᴀᴅᴅ ᴍᴇ ᴛᴏ ʏᴏᴜʀ ɢʀᴏᴜᴘ ⌟",
-                f"https://t.me/{app.username}?startgroup=true",
-            ),
+        username = app.username
+        rows = [
+            [
+                botapi.url_button(
+                    "⌜ ᴋɪᴅɴᴀᴩ ᴍᴇ ⌟",
+                    f"https://t.me/{username}?startgroup=true",
+                    botapi.BLUE,
+                ),
+                botapi.url_button(
+                    "⌜ ꜰᴇᴀᴛᴜʀᴇꜱ ⌟",
+                    f"https://t.me/{username}?start=help",
+                    botapi.RED,
+                ),
+            ]
         ]
+        second = []
         if config.SUPPORT_GROUP:
-            link_parts.append(
-                richtext.link("❄️sᴜᴘᴘᴏʀᴛ❄️", config.SUPPORT_GROUP)
+            second.append(
+                botapi.url_button(
+                    "⌜ ꜱᴜᴩᴩᴏʀᴛ ⌟", config.SUPPORT_GROUP, botapi.RED
+                )
             )
         if config.SUPPORT_CHANNEL:
-            link_parts.append(
-                richtext.link("📢 ᴄʜᴀɴɴᴇʟ", config.SUPPORT_CHANNEL)
+            second.append(
+                botapi.url_button(
+                    "⌜ ᴄʜᴀɴɴᴇʟ ⌟", config.SUPPORT_CHANNEL, botapi.BLUE
+                )
             )
-        link_parts.append(
-            richtext.link(
-                "ʜᴇʟᴘ &amp; ᴄᴏᴍᴍᴀɴᴅs ❓",
-                f"https://t.me/{app.username}?start=help",
-            )
-        )
-        links_text = "  •  ".join(link_parts)
+        if second:
+            rows.append(second)
         from Astraea.utils.levels import get_plays, level_for
 
         try:
@@ -241,27 +250,54 @@ async def start_comm(client, message: Message, _):
                 message.from_user.id, message.from_user.first_name
             ),
             user_level,
-            links_text,
         )
-        if config.START_IMG_URL:
-            try:
-                await message.reply_photo(
-                    photo=config.START_IMG_URL,
-                    caption=text,
-                    parse_mode="html",
-                )
-            except Exception:
+        sent = await botapi.send_styled(
+            message.chat.id,
+            text,
+            rows,
+            photo=config.START_IMG_URL or None,
+            reply_to_message_id=message.message_id,
+        )
+        if not sent and config.START_IMG_URL:
+            sent = await botapi.send_styled(
+                message.chat.id,
+                text,
+                rows,
+                reply_to_message_id=message.message_id,
+            )
+        if not sent:
+            # Plain (uncoloured) buttons if the Bot API call failed.
+            plain = InlineKeyboardMarkup(
+                [
+                    [
+                        InlineKeyboardButton(b["text"], url=b["url"])
+                        for b in r
+                    ]
+                    for r in rows
+                ]
+            )
+            if config.START_IMG_URL:
+                try:
+                    await message.reply_photo(
+                        photo=config.START_IMG_URL,
+                        caption=text,
+                        parse_mode="html",
+                        reply_markup=plain,
+                    )
+                except Exception:
+                    await message.reply_text(
+                        text,
+                        parse_mode="html",
+                        disable_web_page_preview=True,
+                        reply_markup=plain,
+                    )
+            else:
                 await message.reply_text(
                     text,
                     parse_mode="html",
                     disable_web_page_preview=True,
+                    reply_markup=plain,
                 )
-        else:
-            await message.reply_text(
-                text,
-                parse_mode="html",
-                disable_web_page_preview=True,
-            )
         if await is_on_off(config.LOG):
             sender_id = message.from_user.id
             sender_name = message.from_user.first_name
