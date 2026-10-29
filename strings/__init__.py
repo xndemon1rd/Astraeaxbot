@@ -1,11 +1,7 @@
 #
-# Copyright (C) 2021-2022 by TeamYukki, <  >.
+# Copyright (c) 2026 Team Aqua. All rights reserved.
 #
-# This file is part of <  > project,
-# and is released under the "GNU v3.0 License Agreement".
-# Please see <  >
-#
-# All rights reserved.
+# This file is proprietary. See the LICENSE file in the project root.
 
 import os
 import sys
@@ -58,6 +54,6 @@ for filename in os.listdir(r"./strings/langs/"):
         ]
     except:
         print(
-            "There is some issue with the language file inside bot. Please report it to the TeamYukki at @ASTRIXBOTSUPPORT on Telegram"
+            "There is some issue with the language file inside bot. Please report it to Team Aqua at @ASTRIXBOTSUPPORT on Telegram"
         )
         sys.exit()

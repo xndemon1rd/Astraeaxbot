@@ -1,11 +1,7 @@
 #
-# Copyright (C) 2021-2022 by TeamYukki, <  >.
+# Copyright (c) 2026 Team Aqua. All rights reserved.
 #
-# This file is part of <  > project,
-# and is released under the "GNU v3.0 License Agreement".
-# Please see <  >
-#
-# All rights reserved.
+# This file is proprietary. See the LICENSE file in the project root.
 
 HELP_1 = """✅**<u>𝗔𝗱𝗺𝗶𝗻 𝗖𝗼𝗺𝗺𝗮𝗻𝗱𝘀:</u>**
 

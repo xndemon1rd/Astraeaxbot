@@ -3,7 +3,7 @@
 # Contains all the fonts and thumb related files.
 
 ```console
-font.ttf & font2.ttf - Font File for Thumbnails Generation
+Inter-*.otf - Font files for Thumbnails Generation (Inter, SIL Open Font License)
 ```
 - > If you want can change your font for thumbnails , change these files from here.
 

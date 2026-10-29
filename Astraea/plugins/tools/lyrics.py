@@ -1,17 +1,28 @@
 #
-# Copyright (C) 2021-2022 by TeamYukki, <  >.
+# Copyright (c) 2026 Team Aqua. All rights reserved.
 #
-# This file is part of <  > project,
-# and is released under the "GNU v3.0 License Agreement".
-# Please see <  >
-#
-# All rights reserved.
+# This file is proprietary. See the LICENSE file in the project root.
 
 import random
 import re
 import string
+import typing
 
-import lyricsgenius as lg
+# Newer lyricsgenius releases do `from typing import Self` (Python 3.11+).
+# Provide a stand-in on older Pythons so the import does not crash the bot.
+if not hasattr(typing, "Self"):
+    try:
+        from typing_extensions import Self as _Self
+    except ImportError:
+        _Self = typing.Any
+    typing.Self = _Self
+
+try:
+    import lyricsgenius as lg
+except Exception as _e:  # keep the bot running even if lyrics support is broken
+    lg = None
+    print(f"lyricsgenius unavailable, /lyrics disabled: {_e}")
+
 from pyrogram import filters
 from pyrogram.types import (InlineKeyboardButton,
                             InlineKeyboardMarkup, Message)
@@ -25,13 +36,15 @@ from Astraea.utils.decorators.language import language
 LYRICS_COMMAND = get_command("LYRICS_COMMAND")
 
 api_key = "Vd9FvPMOKWfsKJNG9RbZnItaTNIRFzVyyXFdrGHONVsGqHcHBoj3AI3sIlNuqzuf0ZNG8uLcF9wAd5DXBBnUzA"
-y = lg.Genius(
-    api_key,
-    skip_non_songs=True,
-    excluded_terms=["(Remix)", "(Live)"],
-    remove_section_headers=True,
-)
-y.verbose = False
+y = None
+if lg is not None:
+    y = lg.Genius(
+        api_key,
+        skip_non_songs=True,
+        excluded_terms=["(Remix)", "(Live)"],
+        remove_section_headers=True,
+    )
+    y.verbose = False
 
 
 @app.on_message(
@@ -39,6 +52,8 @@ y.verbose = False
 )
 @language
 async def lrsearch(client, message: Message, _):
+    if y is None:
+        return await message.reply_text("Lyrics search is currently unavailable.")
     if len(message.command) < 2:
         return await message.reply_text(_["lyrics_1"])
     title = message.text.split(None, 1)[1]

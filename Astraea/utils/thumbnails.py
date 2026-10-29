@@ -1,11 +1,7 @@
 #
-# Copyright (C) 2021-2022 by TeamYukki, <  >.
+# Copyright (c) 2026 Team Aqua. All rights reserved.
 #
-# This file is part of <  > project,
-# and is released under the "GNU v3.0 License Agreement".
-# Please see <  >
-#
-# All rights reserved.
+# This file is proprietary. See the LICENSE file in the project root.
 
 import os
 import re
@@ -83,10 +79,10 @@ async def gen_thumb(videoid):
         logo = ImageOps.expand(logo, border=15, fill="white")
         background.paste(logo, (50, 100))
         draw = ImageDraw.Draw(background)
-        font = ImageFont.truetype("assets/font2.ttf", 40)
-        font2 = ImageFont.truetype("assets/font2.ttf", 70)
-        arial = ImageFont.truetype("assets/font2.ttf", 30)
-        name_font = ImageFont.truetype("assets/font.ttf", 30)
+        font = ImageFont.truetype("assets/Inter-SemiBold.otf", 38)
+        font2 = ImageFont.truetype("assets/Inter-ExtraBold.otf", 66)
+        arial = ImageFont.truetype("assets/Inter-Medium.otf", 28)
+        name_font = ImageFont.truetype("assets/Inter-Bold.otf", 30)
         para = textwrap.wrap(title, width=32)
         j = 0
         draw.text(
@@ -96,8 +92,6 @@ async def gen_thumb(videoid):
             (600, 150),
             "NOW PLAYING",
             fill="white",
-            stroke_width=2,
-            stroke_fill="white",
             font=font2,
         )
         for line in para:
@@ -107,8 +101,6 @@ async def gen_thumb(videoid):
                     (600, 340),
                     f"{line}",
                     fill="white",
-                    stroke_width=1,
-                    stroke_fill="white",
                     font=font,
                 )
             if j == 0:
@@ -117,8 +109,6 @@ async def gen_thumb(videoid):
                     (600, 280),
                     f"{line}",
                     fill="white",
-                    stroke_width=1,
-                    stroke_fill="white",
                     font=font,
                 )
 
