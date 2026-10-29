@@ -30,7 +30,11 @@ def box(rows) -> str:
     return "\n".join([f"<b>{TOP}</b>", *rows, f"<b>{BOTTOM}</b>"])
 
 
-def start_text(user, bot_name, uptime, disk, cpu, ram, users, chats, owner):
+def link(label, url) -> str:
+    return f'<a href="{html.escape(str(url), quote=True)}">{label}</a>'
+
+
+def start_text(user, bot_name, uptime, disk, cpu, ram, users, chats, owner, links=None):
     platforms = box(
         [
             f"<b>├ ◆ {sc('supporting platforms')} :</b> {sc('youtube, spotify,')}",
@@ -52,10 +56,11 @@ def start_text(user, bot_name, uptime, disk, cpu, ram, users, chats, owner):
         f"<b>{sc('it' + chr(39) + 's me')}</b> <b>{esc(bot_name)}</b> !\n\n"
         f"{platforms}\n\n{stats}\n\n"
         f"<b>✦ {sc('developer')} ➜</b> {owner}"
+        + (f"\n\n{links}" if links else "")
     )
 
 
-def group_start_text(chat_title, bot_name):
+def group_start_text(chat_title, bot_name, links=None):
     return (
         f"<b>{sc('thanks for having me in')}</b> {esc(chat_title)}\n\n"
         + box(
@@ -64,10 +69,11 @@ def group_start_text(chat_title, bot_name):
                 row("support", sc("check our support group and channel")),
             ]
         )
+        + (f"\n\n{links}" if links else "")
     )
 
 
-def welcome_text(bot_name, assistant_username, assistant_id):
+def welcome_text(bot_name, assistant_username, assistant_id, links=None):
     return (
         f"<b>{sc('welcome to')}</b> <b>{esc(bot_name)}</b>\n\n"
         + box(
@@ -77,6 +83,7 @@ def welcome_text(bot_name, assistant_username, assistant_id):
                 row("assistant id", f"<code>{assistant_id}</code>"),
             ]
         )
+        + (f"\n\n{links}" if links else "")
     )
 
 
@@ -111,4 +118,33 @@ def assistant_started_text(name, user_id, username):
             row("id", f"<code>{user_id}</code>"),
             row("username", f"@{esc(username)}" if username else "None"),
         ]
+    )
+
+
+def group_links(bot_username, support_group=None, support_channel=None):
+    parts = [
+        link("🗒 ᴄᴏᴍᴍᴀɴᴅs", f"https://t.me/{bot_username}?start=help"),
+    ]
+    if support_group:
+        parts.append(link("📨 sᴜᴘᴘᴏʀᴛ", support_group))
+    if support_channel:
+        parts.append(link("📢 ᴄʜᴀɴɴᴇʟ", support_channel))
+    return "  •  ".join(parts)
+
+
+def help_index(bot_username):
+    cats = [
+        ("ᴀᴅᴍɪɴ ᴄᴏᴍᴍᴀɴᴅs", "help_1"),
+        ("ᴘʟᴀʏ ᴄᴏᴍᴍᴀɴᴅs", "help_2"),
+        ("ʙᴏᴛ ᴄᴏᴍᴍᴀɴᴅs", "help_3"),
+        ("ᴇxᴛʀᴀ ᴄᴏᴍᴍᴀɴᴅs", "help_4"),
+        ("sᴜᴅᴏ ᴜsᴇʀ ᴄᴏᴍᴍᴀɴᴅs", "help_5"),
+    ]
+    rows = [
+        row(label, link("ᴏᴘᴇɴ", f"https://t.me/{bot_username}?start={key}"), "➥")
+        for label, key in cats
+    ]
+    return (
+        f"<b>{sc('tap a category for more information')}</b>\n\n"
+        + box(rows)
     )

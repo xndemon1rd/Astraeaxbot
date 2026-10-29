@@ -365,7 +365,7 @@ async def overall_stats(client, CallbackQuery, _):
     served_users = len(await get_served_users())
     total_queries = await get_queries()
     blocked = len(BANNED_USERS)
-    sudoers = len(await get_sudoers())
+    sudoers = len(SUDOERS)
     text = f""" **Bot's Stats and Information:**
 
 **Imported Modules:** {mod}

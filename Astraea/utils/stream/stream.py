@@ -122,7 +122,6 @@ async def stream(
                         user_name,
                         f"https://t.me/{app.username}?start=info_{vidid}",
                     ),
-                    reply_markup=InlineKeyboardMarkup(button),
                 )
                 db[chat_id][0]["mystic"] = run
                 db[chat_id][0]["markup"] = "stream"
@@ -203,7 +202,6 @@ async def stream(
                     user_name,
                     f"https://t.me/{app.username}?start=info_{vidid}",
                 ),
-                reply_markup=InlineKeyboardMarkup(button),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "stream"
@@ -255,7 +253,6 @@ async def stream(
                 caption=_["stream_3"].format(
                     title, duration_min, user_name
                 ),
-                reply_markup=InlineKeyboardMarkup(button),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "tg"
@@ -313,7 +310,6 @@ async def stream(
                 caption=_["stream_4"].format(
                     title, link, duration_min, user_name
                 ),
-                reply_markup=InlineKeyboardMarkup(button),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "tg"
@@ -372,7 +368,6 @@ async def stream(
                     user_name,
                     f"https://t.me/{app.username}?start=info_{vidid}",
                 ),
-                reply_markup=InlineKeyboardMarkup(button),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "tg"
@@ -422,7 +417,6 @@ async def stream(
                 original_chat_id,
                 photo=config.STREAM_IMG_URL,
                 caption=_["stream_2"].format(user_name),
-                reply_markup=InlineKeyboardMarkup(button),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "tg"

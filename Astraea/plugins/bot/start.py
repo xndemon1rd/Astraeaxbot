@@ -51,9 +51,26 @@ async def start_comm(client, message: Message, _):
     if len(message.text.split()) > 1:
         name = message.text.split(None, 1)[1]
         if name[0:4] == "help":
-            keyboard = help_pannel(_)
+            from strings import helpers
+
+            cat = {
+                "help_1": helpers.HELP_1,
+                "help_2": helpers.HELP_2,
+                "help_3": helpers.HELP_3,
+                "help_4": helpers.HELP_4,
+            }
+            if name == "help_5":
+                if message.from_user.id not in SUDOERS:
+                    return await message.reply_text(
+                        "𝗢𝗻𝗹𝘆 𝗳𝗼𝗿 𝗦𝘂𝗱𝗼 𝗨𝘀𝗲𝗿𝘀"
+                    )
+                return await message.reply_text(helpers.HELP_5)
+            if name in cat:
+                return await message.reply_text(cat[name])
             return await message.reply_text(
-                _["help_1"], reply_markup=keyboard
+                richtext.help_index(app.username),
+                parse_mode="html",
+                disable_web_page_preview=True,
             )
         if name[0:4] == "song":
             return await message.reply_text(_["song_2"])
@@ -216,6 +233,27 @@ async def start_comm(client, message: Message, _):
                 )
             except Exception:
                 owner_mention = richtext.mention(OWNER, "Developer")
+        link_parts = [
+            richtext.link(
+                "⌜ ᴀᴅᴅ ᴍᴇ ᴛᴏ ʏᴏᴜʀ ɢʀᴏᴜᴘ ⌟",
+                f"https://t.me/{app.username}?startgroup=true",
+            ),
+        ]
+        if config.SUPPORT_GROUP:
+            link_parts.append(
+                richtext.link("❄️sᴜᴘᴘᴏʀᴛ❄️", config.SUPPORT_GROUP)
+            )
+        if config.SUPPORT_CHANNEL:
+            link_parts.append(
+                richtext.link("📢 ᴄʜᴀɴɴᴇʟ", config.SUPPORT_CHANNEL)
+            )
+        link_parts.append(
+            richtext.link(
+                "ʜᴇʟᴘ &amp; ᴄᴏᴍᴍᴀɴᴅs ❓",
+                f"https://t.me/{app.username}?start=help",
+            )
+        )
+        links_text = "  •  ".join(link_parts)
         text = richtext.start_text(
             richtext.mention(
                 message.from_user.id, message.from_user.first_name
@@ -228,6 +266,7 @@ async def start_comm(client, message: Message, _):
             total_users,
             total_chats,
             owner_mention,
+            links_text,
         )
         if config.START_IMG_URL:
             try:
@@ -235,21 +274,18 @@ async def start_comm(client, message: Message, _):
                     photo=config.START_IMG_URL,
                     caption=text,
                     parse_mode="html",
-                    reply_markup=InlineKeyboardMarkup(out),
                 )
             except Exception:
                 await message.reply_text(
                     text,
                     parse_mode="html",
                     disable_web_page_preview=True,
-                    reply_markup=InlineKeyboardMarkup(out),
                 )
         else:
             await message.reply_text(
                 text,
                 parse_mode="html",
                 disable_web_page_preview=True,
-                reply_markup=InlineKeyboardMarkup(out),
             )
         if await is_on_off(config.LOG):
             sender_id = message.from_user.id
@@ -268,14 +304,18 @@ async def start_comm(client, message: Message, _):
 )
 @LanguageStart
 async def testbot(client, message: Message, _):
-    out = start_pannel(_)
     return await message.reply_text(
         richtext.group_start_text(
-            message.chat.title, config.MUSIC_BOT_NAME
+            message.chat.title,
+            config.MUSIC_BOT_NAME,
+            richtext.group_links(
+                app.username,
+                config.SUPPORT_GROUP,
+                config.SUPPORT_CHANNEL,
+            ),
         ),
         parse_mode="html",
         disable_web_page_preview=True,
-        reply_markup=InlineKeyboardMarkup(out),
     )
 
 
@@ -310,16 +350,19 @@ async def welcome(client, message: Message):
                     )
                     return await app.leave_chat(chat_id)
                 userbot = await get_assistant(message.chat.id)
-                out = start_pannel(_)
                 await message.reply_text(
                     richtext.welcome_text(
                         config.MUSIC_BOT_NAME,
                         userbot.username,
                         userbot.id,
+                        richtext.group_links(
+                            app.username,
+                            config.SUPPORT_GROUP,
+                            config.SUPPORT_CHANNEL,
+                        ),
                     ),
                     parse_mode="html",
                     disable_web_page_preview=True,
-                    reply_markup=InlineKeyboardMarkup(out),
                 )
             if member.id in config.OWNER_ID:
                 return await message.reply_text(

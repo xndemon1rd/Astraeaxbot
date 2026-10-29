@@ -68,8 +68,13 @@ async def helper_private(
                 pass
         language = await get_lang(chat_id)
         _ = get_string(language)
-        keyboard = help_pannel(_)
-        await update.reply_text(_["help_1"], reply_markup=keyboard)
+        from Astraea.core import richtext
+
+        await update.reply_text(
+            richtext.help_index(app.username),
+            parse_mode="html",
+            disable_web_page_preview=True,
+        )
 
 
 @app.on_message(
@@ -80,9 +85,9 @@ async def helper_private(
 )
 @LanguageStart
 async def help_com_group(client, message: Message, _):
-    keyboard = private_help_panel(_)
     await message.reply_text(
-        _["help_2"], reply_markup=InlineKeyboardMarkup(keyboard)
+        f'{_["help_2"]}\n\nhttps://t.me/{app.username}?start=help',
+        disable_web_page_preview=True,
     )
 
 

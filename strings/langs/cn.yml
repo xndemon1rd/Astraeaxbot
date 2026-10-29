@@ -199,10 +199,10 @@ queue_3: "<u>**排队曲目：</u>** [从这里查看更多排队曲目]({0})"
 queue_4: "⏳ 已添加到队列 位于 **#{0}**\n\n💡**名称：** {1}\n⏱**时长：** {2}\n👤**添加者：** {3}"
 queue_5: "队列内只有一个曲目，请再添加一些到列表"
 #All Streaming Lines
-stream_1: "📡 **开始播放** 💡\n\n👤**请求自: ** {0}\n🔦**歌曲详情: **[Here]({1})"
-stream_2: "📡 **开始通过网页地址推流 ** 💡\n\n👤**请求自：** {0}"
-stream_3: "📡 **开始播放** 💡\n\n🏷**标题: ** {0}\n⌛️**时长: ** {1}\n👤**请求自: ** {2}"
-stream_4: "📡 **开始播放** 💡\n\n🏷**标题: ** [{0}]({1})\n⌛️**时长: ** {2}\n👤**请求自: ** {3}"
+stream_1: "📡 **开始播放** 💡\n\n👤**请求自: ** {0}\n🔦**歌曲详情: **[Here]({1})\n\n/pause • /resume • /skip • /stop • /shuffle • /loop • /queue"
+stream_2: "📡 **开始通过网页地址推流 ** 💡\n\n👤**请求自：** {0}\n\n/pause • /resume • /skip • /stop • /shuffle • /loop • /queue"
+stream_3: "📡 **开始播放** 💡\n\n🏷**标题: ** {0}\n⌛️**时长: ** {1}\n👤**请求自: ** {2}\n\n/pause • /resume • /skip • /stop • /shuffle • /loop • /queue"
+stream_4: "📡 **开始播放** 💡\n\n🏷**标题: ** [{0}]({1})\n⌛️**时长: ** {2}\n👤**请求自: ** {3}\n\n/pause • /resume • /skip • /stop • /shuffle • /loop • /queue"
 #Inline Buttons
 #General Buttons
 CLOSE_BUTTON: "🗑 关闭"

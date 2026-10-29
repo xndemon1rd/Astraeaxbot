@@ -272,7 +272,6 @@ async def del_back_playlist(client, CallbackQuery, _):
                     user,
                     f"https://t.me/{app.username}?start=info_{videoid}",
                 ),
-                reply_markup=InlineKeyboardMarkup(button),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "tg"
@@ -304,7 +303,6 @@ async def del_back_playlist(client, CallbackQuery, _):
                     user,
                     f"https://t.me/{app.username}?start=info_{videoid}",
                 ),
-                reply_markup=InlineKeyboardMarkup(button),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "stream"
@@ -323,7 +321,6 @@ async def del_back_playlist(client, CallbackQuery, _):
             run = await CallbackQuery.message.reply_photo(
                 photo=STREAM_IMG_URL,
                 caption=_["stream_2"].format(user),
-                reply_markup=InlineKeyboardMarkup(button),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "tg"
@@ -344,7 +341,6 @@ async def del_back_playlist(client, CallbackQuery, _):
                     caption=_["stream_3"].format(
                         title, check[0]["dur"], user
                     ),
-                    reply_markup=InlineKeyboardMarkup(button),
                 )
                 db[chat_id][0]["mystic"] = run
                 db[chat_id][0]["markup"] = "tg"
@@ -357,7 +353,6 @@ async def del_back_playlist(client, CallbackQuery, _):
                     caption=_["stream_3"].format(
                         title, check[0]["dur"], user
                     ),
-                    reply_markup=InlineKeyboardMarkup(button),
                 )
                 db[chat_id][0]["mystic"] = run
                 db[chat_id][0]["markup"] = "tg"
@@ -370,7 +365,6 @@ async def del_back_playlist(client, CallbackQuery, _):
                         user,
                         f"https://t.me/{app.username}?start=info_{videoid}",
                     ),
-                    reply_markup=InlineKeyboardMarkup(button),
                 )
                 db[chat_id][0]["mystic"] = run
                 db[chat_id][0]["markup"] = "stream"

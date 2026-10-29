@@ -131,7 +131,6 @@ async def skip(cli, message: Message, _, chat_id):
                 user,
                 f"https://t.me/{app.username}?start=info_{videoid}",
             ),
-            reply_markup=InlineKeyboardMarkup(button),
         )
         db[chat_id][0]["mystic"] = run
         db[chat_id][0]["markup"] = "tg"
@@ -160,7 +159,6 @@ async def skip(cli, message: Message, _, chat_id):
                 user,
                 f"https://t.me/{app.username}?start=info_{videoid}",
             ),
-            reply_markup=InlineKeyboardMarkup(button),
         )
         db[chat_id][0]["mystic"] = run
         db[chat_id][0]["markup"] = "stream"
@@ -174,7 +172,6 @@ async def skip(cli, message: Message, _, chat_id):
         run = await message.reply_photo(
             photo=config.STREAM_IMG_URL,
             caption=_["stream_2"].format(user),
-            reply_markup=InlineKeyboardMarkup(button),
         )
         db[chat_id][0]["mystic"] = run
         db[chat_id][0]["markup"] = "tg"
@@ -192,7 +189,6 @@ async def skip(cli, message: Message, _, chat_id):
                 caption=_["stream_3"].format(
                     title, check[0]["dur"], user
                 ),
-                reply_markup=InlineKeyboardMarkup(button),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "tg"
@@ -205,7 +201,6 @@ async def skip(cli, message: Message, _, chat_id):
                 caption=_["stream_3"].format(
                     title, check[0]["dur"], user
                 ),
-                reply_markup=InlineKeyboardMarkup(button),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "tg"
@@ -218,7 +213,6 @@ async def skip(cli, message: Message, _, chat_id):
                     user,
                     f"https://t.me/{app.username}?start=info_{videoid}",
                 ),
-                reply_markup=InlineKeyboardMarkup(button),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "stream"
