@@ -1,4 +1,4 @@
-"""Start screen and help menu (photo + category grid + blue footer row)."""
+"""Start screen and help menu (photo + category grid + footer row)."""
 
 import html
 import re
@@ -36,8 +36,9 @@ def help_to_html(text):
 
 def _footer(left_text, left_cb, right_text, right_cb):
     return [
-        botapi.callback_button(left_text, left_cb, botapi.BLUE),
-        botapi.callback_button(right_text, right_cb, botapi.BLUE),
+        # style=None -> auto: "close" turns red, back / menu stay blue
+        botapi.callback_button(left_text, left_cb),
+        botapi.callback_button(right_text, right_cb),
     ]
 
 
@@ -116,7 +117,7 @@ def link_rows(dm=False):
     if config.SUPPORT_GROUP:
         second.append(
             botapi.url_button(
-                "❄ ꜱᴜᴩᴩᴏʀᴛ ❄", config.SUPPORT_GROUP, botapi.GREEN
+                "❄ ꜱᴜᴩᴩᴏʀᴛ ❄", config.SUPPORT_GROUP, botapi.BLUE
             )
         )
     if second:

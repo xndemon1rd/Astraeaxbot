@@ -75,8 +75,8 @@ def normalize_session_string(value):
 # here and InlineKeyboardButton.write() is patched to use them:
 #   keyboardButtonStyle#4fdd3430   bg_primary (blue) / bg_danger (red) / bg_success (green)
 #   keyboardButtonCallback#e62bc960 and keyboardButtonUrl#d80c25ec  (style:flags.10)
-# Blue ("primary") is applied to normal buttons, red ("danger") to close /
-# delete / stop style buttons. Pass style="primary" | "danger" | "success" to an
+# Colours follow core/button_style.py: red for Close and destructive buttons,
+# blue for everything else (no green). Pass style="primary" | "danger" to an
 # InlineKeyboardButton to force one. Set BUTTON_COLORS=False to turn it off.
 # ---------------------------------------------------------------------------
 
@@ -92,10 +92,6 @@ try:
     from pyrogram.types import InlineKeyboardButton as _IKB
 
     _STYLE_BITS = {"primary": 1, "danger": 2, "success": 4}
-    _DANGER_WORDS = (
-        "close", "delete", "del ", "remove", "stop", "end", "clear",
-        "cancel", "reset", "ban", "block",
-    )
 
     def _style_object(bit: int) -> bytes:
         out = BytesIO()
@@ -137,16 +133,16 @@ try:
             out.write(_String(self.url))
             return out.getvalue()
 
+    from Astraea.core.button_style import colors_enabled as _colors_on
+    from Astraea.core.button_style import resolve as _resolve_style
+
     def _auto_style(button):
-        data = button.callback_data
-        if isinstance(data, bytes):
-            data = data.decode("utf-8", "ignore")
-        key = f"{data or ''} {button.text or ''}".lower()
-        if (data or "").lower() in ("close", "close_btn") or any(
-            w in key for w in _DANGER_WORDS
-        ):
-            return "danger"
-        return "primary"
+        return _resolve_style(
+            text=button.text,
+            callback_data=button.callback_data,
+            url=button.url,
+            style=getattr(button, "style", None),
+        )
 
     _orig_init = _IKB.__init__
     _orig_write = _IKB.write
@@ -157,14 +153,10 @@ try:
 
     def _write(self):
         raw = _orig_write(self)
-        if os.getenv("BUTTON_COLORS", "True").strip().lower() in (
-            "0", "false", "no", "off",
-        ):
+        if not _colors_on():
             return raw
         try:
-            bit = _STYLE_BITS.get(
-                getattr(self, "style", None) or _auto_style(self)
-            )
+            bit = _STYLE_BITS.get(_auto_style(self))
             if not bit:
                 return raw
             if isinstance(raw, _raw_types.KeyboardButtonCallback):

@@ -17,3 +17,15 @@ The project is now under a proprietary all-rights-reserved license held by Team 
 - Backup audio: if the YouTube download fails, platforms/Fallback.py asks the API in FALLBACK_API_URL (Spotify, when configured, only cleans up the search text). See sample.env.
 - YouTube PO token: set YT_PO_TOKEN and YT_VISITOR_DATA (optionally YT_PO_CLIENT); passed to every yt-dlp call via ytopts.py.
 - Aqua PO-token generator: the bgutil provider (Node 22 server on 127.0.0.1:4416, started by `start`, built in the Dockerfile) creates YouTube PO tokens automatically; ytopts.py passes it to yt-dlp whenever it is running. Manual YT_PO_TOKEN still works.
+
+## Button colours (red and blue only)
+- `Astraea/core/button_style.py` holds the colour rules in one place; the Pyrogram patch (normal `InlineKeyboardButton`s) and `utils/botapi.py` (start / help messages) both use it.
+- Red: Close and destructive buttons (close, delete, cancel, stop-downloading). Blue: everything else, including player controls and Support. There is no green; `style="success"` is treated as blue.
+- Matching is by exact callback name or whole word, so text like "Recommend" or "Bank" is no longer caught by accident.
+- An explicit `style="primary" | "danger"` on a button still wins. `BUTTON_COLORS=False` turns all colours off.
+
+## Rich Messages (Bot API 10.1 `sendRichMessage`)
+- `utils/botapi.py` `deliver()` now tries a Rich Message first: image + text + red/blue buttons in ONE message, with no 1024-character caption limit (same idea as ShizuMusic's `rich_ui.py`). Used by the DM / group start, welcome and help screens.
+- Fallback order: rich message -> `sendPhoto` with caption -> `sendMessage` -> plain Pyrogram. If the image cannot be fetched the rich message is retried without it; if Telegram says the method does not exist, rich sending switches itself off until restart.
+- `RICH_MESSAGES=False` in the environment turns it off. `botapi.rich_button()` builds inline `<tg-button>` pills for use inside rich text.
+- `plugins/bot/help.py`: the help / home callbacks no longer depend on Pyrogram parsing the pressed message (Pyrogram 1.4.16 may not understand rich messages); the chat id falls back to the user id in private chats.

@@ -24,6 +24,15 @@ from Astraea.utils.inline.help import (help_back_markup,
 HELP_COMMAND = get_command("HELP_COMMAND")
 
 
+def _cb_chat_id(CallbackQuery):
+    """Chat of the pressed button.  A Rich Message may not be parsed by
+    Pyrogram 1.4.16, so CallbackQuery.message.chat can be missing; the menus
+    only have callbacks in private chats, where chat id == user id."""
+    chat = getattr(getattr(CallbackQuery, "message", None), "chat", None)
+    return getattr(chat, "id", None) or CallbackQuery.from_user.id
+
+
+
 @app.on_message(
     filters.command(HELP_COMMAND)
     & filters.private
@@ -47,7 +56,7 @@ async def help_menu_cb(client, CallbackQuery):
         await CallbackQuery.answer()
     except Exception:
         pass
-    chat_id = CallbackQuery.message.chat.id
+    chat_id = _cb_chat_id(CallbackQuery)
     try:
         await CallbackQuery.message.delete()
     except Exception:
@@ -61,7 +70,7 @@ async def home_menu_cb(client, CallbackQuery):
         await CallbackQuery.answer()
     except Exception:
         pass
-    chat_id = CallbackQuery.message.chat.id
+    chat_id = _cb_chat_id(CallbackQuery)
     user = CallbackQuery.from_user
     try:
         await CallbackQuery.message.delete()
@@ -104,7 +113,7 @@ async def helper_cb(client, CallbackQuery):
         await CallbackQuery.answer()
     except Exception:
         pass
-    chat_id = CallbackQuery.message.chat.id
+    chat_id = _cb_chat_id(CallbackQuery)
     try:
         await CallbackQuery.message.delete()
     except Exception:
