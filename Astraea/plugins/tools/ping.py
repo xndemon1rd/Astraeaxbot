@@ -15,6 +15,7 @@ from pyrogram.types import Message
 from config import BANNED_USERS, MUSIC_BOT_NAME, PING_IMG_URL
 from strings import get_command
 from Astraea import app
+from Astraea.core import richtext
 from Astraea.core.call import Astraea
 from Astraea.utils import bot_sys_stats
 from Astraea.utils.decorators.language import language
@@ -40,7 +41,8 @@ async def ping_com(client, message: Message, _):
     UP, CPU, RAM, DISK = await bot_sys_stats()
     resp = (datetime.now() - start).microseconds / 1000
     await response.edit_text(
-        _["ping_2"].format(
+        richtext.ping_text(
             MUSIC_BOT_NAME, resp, UP, DISK, CPU, RAM, pytgping
-        )
+        ),
+        parse_mode="html",
     )

@@ -65,10 +65,9 @@ async def init():
             "http://docs.evostream.com/sample_content/assets/sintel1m720p.mp4"
         )
     except NoActiveGroupCall:
-        LOGGER("Astraea").error(
-            "[ERROR] - \n\nPlease turn on your Logger Group's Voice Call. Make sure you never close/end voice call in your log group"
+        LOGGER("Astraea").warning(
+            "Logger Group's Voice Call is not active. Turn it on and keep it running to enable the startup stream test."
         )
-        sys.exit()
     except:
         pass
     await Astraea.decorators()

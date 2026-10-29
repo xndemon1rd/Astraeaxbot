@@ -8,6 +8,7 @@
 # All rights reserved.
 
 import asyncio
+import html
 import sys
 
 from pyrogram import Client
@@ -56,8 +57,28 @@ class AstraeaBot(Client):
         self.username = get_me.username
         self.id = get_me.id
         try:
+            bot_name = html.escape(
+                " ".join(x for x in (get_me.first_name, get_me.last_name) if x)
+            )
+            owners = []
+            for owner_id in config.OWNER_ID:
+                try:
+                    owner = await self.get_users(owner_id)
+                    owner_name = html.escape(owner.first_name or str(owner_id))
+                except Exception:
+                    owner_name = str(owner_id)
+                owners.append(f'<a href="tg://user?id={owner_id}">{owner_name}</a>')
+            username = f"@{get_me.username}" if get_me.username else "None"
             await self.send_message(
-                config.LOG_GROUP_ID, "Bot Started"
+                config.LOG_GROUP_ID,
+                "<b>┌──────────────────◆</b>\n"
+                f"<b>├ ➥ » ʙᴏᴛ sᴛᴀʀᴛᴇᴅ :</b> <a href=\"tg://user?id={get_me.id}\">{bot_name}</a>\n"
+                f"<b>├ ➥ ɪᴅ :</b> <code>{get_me.id}</code>\n"
+                f"<b>├ ➥ ᴜsᴇʀɴᴀᴍᴇ :</b> {username}\n"
+                f"<b>├ ➥ ᴏᴡɴᴇʀ :</b> {', '.join(owners) if owners else 'None'}\n"
+                "<b>└──────────────────◆</b>",
+                parse_mode="html",
+                disable_web_page_preview=True,
             )
         except Exception as e:
             LOGGER(__name__).error(

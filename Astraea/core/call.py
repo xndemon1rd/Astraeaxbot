@@ -28,6 +28,8 @@ from pytgcalls.types.stream import StreamAudioEnded
 import config
 from strings import get_string
 from Astraea import LOGGER, YouTube, app
+from Astraea.core.pyrogram_patch import (normalize_session_string,
+                                         start_client)
 from Astraea.misc import db
 from Astraea.utils.database import (add_active_chat,
                                        add_active_video_chat,
@@ -61,7 +63,7 @@ class Call(PyTgCalls):
         self.userbot1 = Client(
             api_id=config.API_ID,
             api_hash=config.API_HASH,
-            session_name=str(config.STRING1),
+            session_name=normalize_session_string(str(config.STRING1)),
         )
         self.one = PyTgCalls(
             self.userbot1,
@@ -70,7 +72,7 @@ class Call(PyTgCalls):
         self.userbot2 = Client(
             api_id=config.API_ID,
             api_hash=config.API_HASH,
-            session_name=str(config.STRING2),
+            session_name=normalize_session_string(str(config.STRING2)),
         )
         self.two = PyTgCalls(
             self.userbot2,
@@ -79,7 +81,7 @@ class Call(PyTgCalls):
         self.userbot3 = Client(
             api_id=config.API_ID,
             api_hash=config.API_HASH,
-            session_name=str(config.STRING3),
+            session_name=normalize_session_string(str(config.STRING3)),
         )
         self.three = PyTgCalls(
             self.userbot3,
@@ -88,7 +90,7 @@ class Call(PyTgCalls):
         self.userbot4 = Client(
             api_id=config.API_ID,
             api_hash=config.API_HASH,
-            session_name=str(config.STRING4),
+            session_name=normalize_session_string(str(config.STRING4)),
         )
         self.four = PyTgCalls(
             self.userbot4,
@@ -97,7 +99,7 @@ class Call(PyTgCalls):
         self.userbot5 = Client(
             api_id=config.API_ID,
             api_hash=config.API_HASH,
-            session_name=str(config.STRING5),
+            session_name=normalize_session_string(str(config.STRING5)),
         )
         self.five = PyTgCalls(
             self.userbot5,
@@ -545,15 +547,15 @@ class Call(PyTgCalls):
     async def start(self):
         LOGGER(__name__).info("Starting PyTgCalls Client\n")
         if config.STRING1:
-            await self.one.start()
+            await start_client(self.one)
         if config.STRING2:
-            await self.two.start()
+            await start_client(self.two)
         if config.STRING3:
-            await self.three.start()
+            await start_client(self.three)
         if config.STRING4:
-            await self.four.start()
+            await start_client(self.four)
         if config.STRING5:
-            await self.five.start()
+            await start_client(self.five)
 
     async def decorators(self):
         @self.one.on_kicked()

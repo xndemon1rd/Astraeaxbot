@@ -11,11 +11,23 @@ import sys
 
 from pyrogram import Client
 
+from .richtext import assistant_started_text
 from .pyrogram_patch import normalize_session_string, start_client
 
 import config
 
 from ..logging import LOGGER
+
+async def _log_assistant_started(client):
+    me = await client.get_me()
+    name = " ".join(x for x in (me.first_name, me.last_name) if x)
+    await client.send_message(
+        config.LOG_GROUP_ID,
+        assistant_started_text(name, me.id, me.username),
+        parse_mode="html",
+        disable_web_page_preview=True,
+    )
+
 
 assistants = []
 assistantids = []
@@ -66,14 +78,12 @@ class Userbot(Client):
                 pass
             assistants.append(1)
             try:
-                await self.one.send_message(
-                    config.LOG_GROUP_ID, "Assistant Started"
-                )
-            except:
+                await _log_assistant_started(self.one)
+            except Exception as e:
                 LOGGER(__name__).error(
-                    f"Assistant Account 1 has failed to access the log Group. Make sure that you have added your assistant to your log group and promoted as admin! "
+                    f"Assistant Account 1 could not send to the log Group ({type(e).__name__}: {e}). "
+                    "Add the assistant to your log group to make the startup test work."
                 )
-                sys.exit()
             get_me = await self.one.get_me()
             self.one.username = get_me.username
             self.one.id = get_me.id
@@ -97,14 +107,12 @@ class Userbot(Client):
                 pass
             assistants.append(2)
             try:
-                await self.two.send_message(
-                    config.LOG_GROUP_ID, "Assistant Started"
-                )
-            except:
+                await _log_assistant_started(self.two)
+            except Exception as e:
                 LOGGER(__name__).error(
-                    f"Assistant Account 2 has failed to access the log Group. Make sure that you have added your assistant to your log group and promoted as admin! "
+                    f"Assistant Account 2 could not send to the log Group ({type(e).__name__}: {e}). "
+                    "Add the assistant to your log group to make the startup test work."
                 )
-                sys.exit()
             get_me = await self.two.get_me()
             self.two.username = get_me.username
             self.two.id = get_me.id
@@ -128,14 +136,12 @@ class Userbot(Client):
                 pass
             assistants.append(3)
             try:
-                await self.three.send_message(
-                    config.LOG_GROUP_ID, "Assistant Started"
-                )
-            except:
+                await _log_assistant_started(self.three)
+            except Exception as e:
                 LOGGER(__name__).error(
-                    f"Assistant Account 3 has failed to access the log Group. Make sure that you have added your assistant to your log group and promoted as admin! "
+                    f"Assistant Account 3 could not send to the log Group ({type(e).__name__}: {e}). "
+                    "Add the assistant to your log group to make the startup test work."
                 )
-                sys.exit()
             get_me = await self.three.get_me()
             self.three.username = get_me.username
             self.three.id = get_me.id
@@ -159,14 +165,12 @@ class Userbot(Client):
                 pass
             assistants.append(4)
             try:
-                await self.four.send_message(
-                    config.LOG_GROUP_ID, "Assistant Started"
-                )
-            except:
+                await _log_assistant_started(self.four)
+            except Exception as e:
                 LOGGER(__name__).error(
-                    f"Assistant Account 4 has failed to access the log Group. Make sure that you have added your assistant to your log group and promoted as admin! "
+                    f"Assistant Account 4 could not send to the log Group ({type(e).__name__}: {e}). "
+                    "Add the assistant to your log group to make the startup test work."
                 )
-                sys.exit()
             get_me = await self.four.get_me()
             self.four.username = get_me.username
             self.four.id = get_me.id
@@ -190,14 +194,12 @@ class Userbot(Client):
                 pass
             assistants.append(5)
             try:
-                await self.five.send_message(
-                    config.LOG_GROUP_ID, "Assistant Started"
-                )
-            except:
+                await _log_assistant_started(self.five)
+            except Exception as e:
                 LOGGER(__name__).error(
-                    f"Assistant Account 5 has failed to access the log Group. Make sure that you have added your assistant to your log group and promoted as admin! "
+                    f"Assistant Account 5 could not send to the log Group ({type(e).__name__}: {e}). "
+                    "Add the assistant to your log group to make the startup test work."
                 )
-                sys.exit()
             get_me = await self.five.get_me()
             self.five.username = get_me.username
             self.five.id = get_me.id

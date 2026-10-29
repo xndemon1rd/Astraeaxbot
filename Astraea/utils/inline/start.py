@@ -59,39 +59,49 @@ def start_pannel(_):
 
 
 def private_panel(_, BOT_USERNAME, OWNER: Union[bool, int] = None):
-    """Build Astraea's compact private /start keyboard."""
+    """Build Astraea's private /start keyboard."""
     username = BOT_USERNAME or app.username
     buttons = [
         [
             InlineKeyboardButton(
-                text="➕ 𝐀ᴅᴅ 𝐌ᴇ 𝐓ᴏ 𝐘ᴏᴜʀ 𝐆ʀᴏᴜᴘ",
+                text="⌜ ᴀᴅᴅ ᴍᴇ ᴛᴏ ʏᴏᴜʀ ɢʀᴏᴜᴘ ⌟",
                 url=f"https://t.me/{username}?startgroup=true",
             )
         ],
-        [
-            InlineKeyboardButton(
-                text="⚙️ 𝐒ᴇᴛᴛɪɴɢꜱ",
-                callback_data="settings_helper",
-            ),
-            InlineKeyboardButton(
-                text="✨ 𝐅ᴇᴀᴛᴜʀᴇꜱ",
-                callback_data="settings_back_helper",
-            ),
-        ],
     ]
-    support_row = []
-    if SUPPORT_CHANNEL:
-        support_row.append(
+    row = []
+    if OWNER:
+        row.append(
             InlineKeyboardButton(
-                text="📢 𝐂ʜᴀɴɴᴇʟ", url=f"{SUPPORT_CHANNEL}"
+                text="ᴅᴇᴠᴇʟᴏᴘᴇʀ ✔️", url=f"tg://user?id={OWNER}"
             )
         )
     if SUPPORT_GROUP:
-        support_row.append(
+        row.append(
             InlineKeyboardButton(
-                text="💬 𝐆ʀᴏᴜᴘ", url=f"{SUPPORT_GROUP}"
+                text="❄️sᴜᴘᴘᴏʀᴛ❄️", url=f"{SUPPORT_GROUP}"
             )
         )
-    if support_row:
-        buttons.append(support_row)
+    if row:
+        buttons.append(row)
+    if SUPPORT_CHANNEL:
+        buttons.append(
+            [
+                InlineKeyboardButton(
+                    text="📢 ᴄʜᴀɴɴᴇʟ", url=f"{SUPPORT_CHANNEL}"
+                )
+            ]
+        )
+    buttons.append(
+        [
+            InlineKeyboardButton(
+                text="⚙️ sᴇᴛᴛɪɴɢs",
+                callback_data="settings_helper",
+            ),
+            InlineKeyboardButton(
+                text="ʜᴇʟᴘ & ᴄᴏᴍᴍᴀɴᴅs ❓",
+                callback_data="settings_back_helper",
+            ),
+        ]
+    )
     return buttons

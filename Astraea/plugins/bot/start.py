@@ -19,13 +19,17 @@ from config import BANNED_USERS
 from config.config import OWNER_ID
 from strings import get_command, get_string
 from Astraea import Telegram, YouTube, app
+from Astraea.core import richtext
 from Astraea.misc import SUDOERS
 from Astraea.plugins.play.playlist import del_plist_msg
 from Astraea.plugins.sudo.sudoers import sudoers_list
+from Astraea.utils import bot_sys_stats
 from Astraea.utils.database import (add_served_chat,
                                        add_served_user,
                                        blacklisted_chats,
                                        get_assistant, get_lang,
+                                       get_served_chats,
+                                       get_served_users,
                                        get_userss, is_on_off,
                                        is_served_private_chat)
 from Astraea.utils.decorators.language import LanguageStart
@@ -194,23 +198,57 @@ async def start_comm(client, message: Message, _):
         except:
             OWNER = None
         out = private_panel(_, app.username, OWNER)
+        try:
+            UP, CPU, RAM, DISK = await bot_sys_stats()
+        except Exception:
+            UP = CPU = RAM = DISK = "N/A"
+        try:
+            total_users = len(await get_served_users())
+            total_chats = len(await get_served_chats())
+        except Exception:
+            total_users = total_chats = "N/A"
+        owner_mention = "N/A"
+        if OWNER:
+            try:
+                owner_user = await app.get_users(OWNER)
+                owner_mention = richtext.mention(
+                    OWNER, owner_user.first_name or "Developer"
+                )
+            except Exception:
+                owner_mention = richtext.mention(OWNER, "Developer")
+        text = richtext.start_text(
+            richtext.mention(
+                message.from_user.id, message.from_user.first_name
+            ),
+            config.MUSIC_BOT_NAME,
+            UP,
+            DISK,
+            CPU,
+            RAM,
+            total_users,
+            total_chats,
+            owner_mention,
+        )
         if config.START_IMG_URL:
             try:
                 await message.reply_photo(
                     photo=config.START_IMG_URL,
-                    caption=_["start_2"].format(
-                        config.MUSIC_BOT_NAME
-                    ),
+                    caption=text,
+                    parse_mode="html",
                     reply_markup=InlineKeyboardMarkup(out),
                 )
-            except:
+            except Exception:
                 await message.reply_text(
-                    _["start_2"].format(config.MUSIC_BOT_NAME),
+                    text,
+                    parse_mode="html",
+                    disable_web_page_preview=True,
                     reply_markup=InlineKeyboardMarkup(out),
                 )
         else:
             await message.reply_text(
-                _["start_2"].format(config.MUSIC_BOT_NAME),
+                text,
+                parse_mode="html",
+                disable_web_page_preview=True,
                 reply_markup=InlineKeyboardMarkup(out),
             )
         if await is_on_off(config.LOG):
@@ -232,9 +270,11 @@ async def start_comm(client, message: Message, _):
 async def testbot(client, message: Message, _):
     out = start_pannel(_)
     return await message.reply_text(
-        _["start_1"].format(
+        richtext.group_start_text(
             message.chat.title, config.MUSIC_BOT_NAME
         ),
+        parse_mode="html",
+        disable_web_page_preview=True,
         reply_markup=InlineKeyboardMarkup(out),
     )
 
@@ -272,24 +312,31 @@ async def welcome(client, message: Message):
                 userbot = await get_assistant(message.chat.id)
                 out = start_pannel(_)
                 await message.reply_text(
-                    _["start_3"].format(
+                    richtext.welcome_text(
                         config.MUSIC_BOT_NAME,
                         userbot.username,
                         userbot.id,
                     ),
+                    parse_mode="html",
+                    disable_web_page_preview=True,
                     reply_markup=InlineKeyboardMarkup(out),
                 )
             if member.id in config.OWNER_ID:
                 return await message.reply_text(
-                    _["start_4"].format(
-                        config.MUSIC_BOT_NAME, member.mention
-                    )
+                    richtext.owner_joined_text(
+                        config.MUSIC_BOT_NAME,
+                        richtext.mention(member.id, member.first_name),
+                    ),
+                    parse_mode="html",
                 )
             if member.id in SUDOERS:
                 return await message.reply_text(
-                    _["start_5"].format(
-                        config.MUSIC_BOT_NAME, member.mention
-                    )
+                    richtext.owner_joined_text(
+                        config.MUSIC_BOT_NAME,
+                        richtext.mention(member.id, member.first_name),
+                        sudo=True,
+                    ),
+                    parse_mode="html",
                 )
             return
         except:
