@@ -29,3 +29,9 @@ The project is now under a proprietary all-rights-reserved license held by Team 
 - Fallback order: rich message -> `sendPhoto` with caption -> `sendMessage` -> plain Pyrogram. If the image cannot be fetched the rich message is retried without it; if Telegram says the method does not exist, rich sending switches itself off until restart.
 - `RICH_MESSAGES=False` in the environment turns it off. Rich messages carry their buttons INSIDE the bubble: `botapi.rows_to_rich()` turns the button rows into `<tg-button-row>` / `<tg-button type="url"|"callback_data" ...>` (no `reply_markup`), like ShizuMusic. `botapi.delete_pressed()` removes the pressed message through the Bot API when Pyrogram cannot parse it (used by help/home/close).
 - `plugins/bot/help.py`: the help / home callbacks no longer depend on Pyrogram parsing the pressed message (Pyrogram 1.4.16 may not understand rich messages); the chat id falls back to the user id in private chats.
+
+## Play card (text-only, Aqua-style layout)
+- `Astraea/utils/card.py` builds the "now playing" caption from the track at the head of the queue (`db[chat_id][0]`); every place that sends the card (`core/call.py`, `utils/stream/stream.py`, `/skip`, skip callback) calls `card_caption(_, chat_id)`.
+- Layout: Name / Duration / Artist / PLAYER (clickable mention), then tappable `/pause /resume /skip /stop /loop /queue`, then `/close` and `/autoplay` with the current ON/OFF state. No inline keyboard.
+- Artist = YouTube channel/uploader name (looked up once and cached in the queue entry; "Unknown" for Telegram files / URLs). Queue entries now store `by_id` so PLAYER links to the user.
+- Autoplay (`utils/autoplay.py`, `plugins/admins/autoplay.py`): `/autoplay` toggles (or `/autoplay on|off`), saved per chat. When the queue runs out (track ended, `/skip`) a random song is queued; max 6 refills / 2 min per chat as a loop guard.

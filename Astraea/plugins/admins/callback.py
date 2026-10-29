@@ -16,6 +16,8 @@ from Astraea.utils.database import (is_active_chat,
                                        set_loop)
 from Astraea.utils.decorators.language import languageCB
 from Astraea.utils.formatters import seconds_to_min
+from Astraea.utils import autoplay
+from Astraea.utils.card import card_caption
 from Astraea.utils.inline.play import (panel_markup_1,
                                           panel_markup_2,
                                           panel_markup_3,
@@ -223,6 +225,8 @@ async def del_back_playlist(client, CallbackQuery, _):
                 if AUTO_DOWNLOADS_CLEAR == str(True):
                     await auto_clean(popped)
             if not check:
+                await autoplay.refill(chat_id, last=popped)
+            if not check:
                 await CallbackQuery.edit_message_text(
                     f"𝗦𝗸𝗶𝗽𝗽𝗲𝗱 𝗯𝘆 {mention}"
                 )
@@ -246,6 +250,7 @@ async def del_back_playlist(client, CallbackQuery, _):
                 return
         await CallbackQuery.answer()
         queued = check[0]["file"]
+        YouTube.prefetch_next(chat_id)
         title = (check[0]["title"]).title()
         user = check[0]["by"]
         streamtype = check[0]["streamtype"]
@@ -268,10 +273,7 @@ async def del_back_playlist(client, CallbackQuery, _):
             img = await gen_thumb(videoid)
             run = await CallbackQuery.message.reply_photo(
                 photo=img,
-                caption=_["stream_1"].format(
-                    user,
-                    f"https://t.me/{app.username}?start=info_{videoid}",
-                ),
+                caption=await card_caption(_, chat_id),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "tg"
@@ -299,10 +301,7 @@ async def del_back_playlist(client, CallbackQuery, _):
             img = await gen_thumb(videoid)
             run = await CallbackQuery.message.reply_photo(
                 photo=img,
-                caption=_["stream_1"].format(
-                    user,
-                    f"https://t.me/{app.username}?start=info_{videoid}",
-                ),
+                caption=await card_caption(_, chat_id),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "stream"
@@ -320,7 +319,7 @@ async def del_back_playlist(client, CallbackQuery, _):
             button = telegram_markup(_, chat_id)
             run = await CallbackQuery.message.reply_photo(
                 photo=STREAM_IMG_URL,
-                caption=_["stream_2"].format(user),
+                caption=await card_caption(_, chat_id),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "tg"
@@ -338,9 +337,7 @@ async def del_back_playlist(client, CallbackQuery, _):
                     photo=TELEGRAM_AUDIO_URL
                     if str(streamtype) == "audio"
                     else TELEGRAM_VIDEO_URL,
-                    caption=_["stream_3"].format(
-                        title, check[0]["dur"], user
-                    ),
+                    caption=await card_caption(_, chat_id),
                 )
                 db[chat_id][0]["mystic"] = run
                 db[chat_id][0]["markup"] = "tg"
@@ -350,9 +347,7 @@ async def del_back_playlist(client, CallbackQuery, _):
                     photo=SOUNCLOUD_IMG_URL
                     if str(streamtype) == "audio"
                     else TELEGRAM_VIDEO_URL,
-                    caption=_["stream_3"].format(
-                        title, check[0]["dur"], user
-                    ),
+                    caption=await card_caption(_, chat_id),
                 )
                 db[chat_id][0]["mystic"] = run
                 db[chat_id][0]["markup"] = "tg"
@@ -361,10 +356,7 @@ async def del_back_playlist(client, CallbackQuery, _):
                 img = await gen_thumb(videoid)
                 run = await CallbackQuery.message.reply_photo(
                     photo=img,
-                    caption=_["stream_1"].format(
-                        user,
-                        f"https://t.me/{app.username}?start=info_{videoid}",
-                    ),
+                    caption=await card_caption(_, chat_id),
                 )
                 db[chat_id][0]["mystic"] = run
                 db[chat_id][0]["markup"] = "stream"

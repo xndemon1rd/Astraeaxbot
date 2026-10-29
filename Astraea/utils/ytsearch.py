@@ -13,6 +13,7 @@ dict has the same shape the rest of the bot expects.
 import asyncio
 import logging
 import re
+import time
 
 import yt_dlp
 
@@ -93,12 +94,43 @@ def _ytdlp_search(query, limit):
     return [_to_result(e) for e in entries[:limit]]
 
 
+# Search results are reused for a few minutes: repeated /play of the same
+# query, and the thumbnail step (which looks the same video up again), then
+# cost 0 ms instead of a network round trip.
+_CACHE = {}
+_CACHE_TTL = 600
+_CACHE_MAX = 256
+
+
+def cache_put(query, limit, data):
+    if len(_CACHE) >= _CACHE_MAX:
+        for k in sorted(_CACHE, key=lambda k: _CACHE[k][0])[:32]:
+            _CACHE.pop(k, None)
+    _CACHE[(str(query), limit)] = (time.time(), data)
+
+
+def _cache_get(query, limit):
+    hit = _CACHE.get((str(query), limit))
+    if hit and time.time() - hit[0] < _CACHE_TTL:
+        return hit[1]
+    return None
+
+
 class VideosSearch:
     def __init__(self, query, limit=1, **_):
         self.query = str(query)
         self.limit = limit
 
     async def next(self):
+        cached = _cache_get(self.query, self.limit)
+        if cached is not None:
+            return cached
+        data = await self._next_uncached()
+        if data and data.get("result"):
+            cache_put(self.query, self.limit, data)
+        return data
+
+    async def _next_uncached(self):
         try:
             from youtubesearchpython.__future__ import (
                 VideosSearch as _Original,

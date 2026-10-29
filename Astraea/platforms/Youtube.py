@@ -4,6 +4,7 @@
 # This file is proprietary. See the LICENSE file in the project root.
 
 import asyncio
+import glob
 import os
 import re
 from typing import Union
@@ -11,12 +12,38 @@ from typing import Union
 import aiohttp
 import yt_dlp
 from pyrogram.types import Message
-from Astraea.utils.ytsearch import VideosSearch
+from Astraea.utils.ytsearch import VideosSearch, cache_put
 
 import config
 from Astraea.utils.database import is_on_off
 from Astraea.utils.formatters import time_to_seconds
 from Astraea.utils.ytopts import cli_args, common_opts
+
+
+_ID_RE = re.compile(r"(?:v=|youtu\.be/|shorts/|live/)([0-9A-Za-z_-]{11})")
+_PARTIAL = (".part", ".ytdl", ".temp", ".tmp")
+_inflight = {}  # video id -> asyncio.Task (background cache downloads)
+
+
+def _fast_play() -> bool:
+    return os.getenv("FAST_PLAY", "True").strip().lower() not in (
+        "0", "false", "no", "off",
+    )
+
+
+def _video_id(link: str):
+    m = _ID_RE.search(link or "")
+    return m.group(1) if m else None
+
+
+def cached_file(vid):
+    """Finished audio file for ``vid`` in downloads/, or None.  No network."""
+    if not vid:
+        return None
+    for f in glob.glob(os.path.join("downloads", f"{vid}.*")):
+        if not f.endswith(_PARTIAL) and os.path.getsize(f) > 0:
+            return f
+    return None
 
 
 class YouTubeAPI:
@@ -172,11 +199,13 @@ class YouTubeAPI:
         if "&" in link:
             link = link.split("&")[0]
         results = VideosSearch(link, limit=1)
-        for result in (await results.next())["result"]:
+        data = await results.next()
+        for result in data["result"]:
             title = result["title"]
             duration_min = result["duration"]
             vidid = result["id"]
             yturl = result["link"]
+            cache_put(self.base + vidid, 1, data)
             thumbnail = result["thumbnails"][0]["url"].split("?")[0]
         track_details = {
             "title": title,
@@ -262,22 +291,18 @@ class YouTubeAPI:
 
         def audio_dl():
             ydl_optssx = {
-                "format": "bestaudio/best",
+                "format": "bestaudio[ext=m4a]/bestaudio/best",
                 "outtmpl": "downloads/%(id)s.%(ext)s",
                 "geo_bypass": True,
                 "nocheckcertificate": True,
                 "quiet": True,
                 "no_warnings": True,
+                "concurrent_fragment_downloads": 4,
             }
             x = yt_dlp.YoutubeDL({**common_opts(), **ydl_optssx})
-            info = x.extract_info(link, False)
-            xyz = os.path.join(
-                "downloads", f"{info['id']}.{info['ext']}"
-            )
-            if os.path.exists(xyz):
-                return xyz
-            x.download([link])
-            return xyz
+            # a single extract+download pass (it used to extract twice)
+            info = x.extract_info(link, download=True)
+            return x.prepare_filename(info)
 
         def video_dl():
             ydl_optssx = {
@@ -368,6 +393,19 @@ class YouTubeAPI:
                     return
         else:
             direct = True
+            vid = _video_id(link)
+            hit = cached_file(vid)
+            if hit:  # already on disk: starts instantly, no network
+                return hit, True
+            if _fast_play():
+                try:
+                    url = await loop.run_in_executor(None, self._audio_url, link)
+                except Exception:
+                    url = None
+                if url:
+                    # play from the stream right away, cache in the background
+                    self.prefetch(vid)
+                    return url, None
             try:
                 downloaded_file = await loop.run_in_executor(
                     None, audio_dl
@@ -382,3 +420,65 @@ class YouTubeAPI:
                 if not downloaded_file:
                     raise
         return downloaded_file, direct
+
+    def _audio_url(self, link: str):
+        """Direct audio stream URL (no download).  Runs in a thread."""
+        opts = {
+            "format": "bestaudio[ext=m4a]/bestaudio/best",
+            "geo_bypass": True,
+            "nocheckcertificate": True,
+            "quiet": True,
+            "no_warnings": True,
+            "noplaylist": True,
+            "skip_download": True,
+        }
+        with yt_dlp.YoutubeDL({**common_opts(), **opts}) as ydl:
+            info = ydl.extract_info(link, download=False)
+        url = info.get("url")
+        if not url and info.get("requested_formats"):
+            url = info["requested_formats"][0].get("url")
+        return url
+
+    def prefetch(self, vid):
+        """Cache a track's audio in the background (safe to call twice)."""
+        if not vid or cached_file(vid) or vid in _inflight:
+            return None
+        link = self.base + vid
+        loop = asyncio.get_running_loop()
+
+        def _dl():
+            opts = {
+                "format": "bestaudio[ext=m4a]/bestaudio/best",
+                "outtmpl": "downloads/%(id)s.%(ext)s",
+                "geo_bypass": True,
+                "nocheckcertificate": True,
+                "quiet": True,
+                "no_warnings": True,
+                "noplaylist": True,
+                "concurrent_fragment_downloads": 4,
+            }
+            with yt_dlp.YoutubeDL({**common_opts(), **opts}) as ydl:
+                ydl.download([link])
+
+        async def _run():
+            try:
+                await loop.run_in_executor(None, _dl)
+            except Exception:
+                pass
+            finally:
+                _inflight.pop(vid, None)
+
+        _inflight[vid] = loop.create_task(_run())
+        return _inflight[vid]
+
+    def prefetch_next(self, chat_id):
+        """Warm the cache for the track after the one now playing."""
+        try:
+            from Astraea.misc import db
+
+            q = db.get(chat_id) or []
+            if len(q) > 1 and str(q[1].get("streamtype")) == "audio":
+                if str(q[1].get("file", "")).startswith("vid_"):
+                    self.prefetch(q[1].get("vidid"))
+        except Exception:
+            pass

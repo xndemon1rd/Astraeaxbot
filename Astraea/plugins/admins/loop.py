@@ -26,6 +26,15 @@ LOOP_COMMAND = get_command("LOOP_COMMAND")
 @AdminRightsCheck
 async def admins(cli, message: Message, _, chat_id):
     usage = _["admin_24"]
+    if len(message.command) == 1:
+        # tapped from the play card: toggle loop on/off
+        if await get_loop(chat_id) == 0:
+            await set_loop(chat_id, 10)
+            return await message.reply_text(
+                _["admin_25"].format(message.from_user.first_name, 10)
+            )
+        await set_loop(chat_id, 0)
+        return await message.reply_text(_["admin_27"])
     if len(message.command) != 2:
         return await message.reply_text(usage)
     state = message.text.split(None, 1)[1].strip()

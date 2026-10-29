@@ -3,6 +3,7 @@
 #
 # This file is proprietary. See the LICENSE file in the project root.
 
+import asyncio
 import os
 from random import randint
 from typing import Union
@@ -19,6 +20,7 @@ from Astraea.utils.database import (add_active_chat,
                                        is_active_chat,
                                        is_video_allowed, music_on)
 from Astraea.utils.exceptions import AssistantErr
+from Astraea.utils.card import card_caption
 from Astraea.utils.inline.play import (stream_markup,
                                           telegram_markup)
 from Astraea.utils.inline.playlist import close_markup
@@ -116,10 +118,7 @@ async def stream(
                 run = await app.send_photo(
                     original_chat_id,
                     photo=img,
-                    caption=_["stream_1"].format(
-                        user_name,
-                        f"https://t.me/{app.username}?start=info_{vidid}",
-                    ),
+                    caption=await card_caption(_, chat_id),
                 )
                 db[chat_id][0]["mystic"] = run
                 db[chat_id][0]["markup"] = "stream"
@@ -148,19 +147,30 @@ async def stream(
         title = (result["title"]).title()
         duration_min = result["duration_min"]
         status = True if video else None
-        try:
-            file_path, direct = await YouTube.download(
-                vidid, mystic, videoid=True, video=status
-            )
-        except Exception as e:
-            LOGGER(__name__).exception("YouTube download failed for %s", vidid)
-            if "confirm you" in str(e) and "bot" in str(e):
-                LOGGER(__name__).error(
-                    "YouTube is blocking this server. Add fresh cookies "
-                    "(COOKIE_DATA_B64 / YT_COOKIES_URL / cookies.txt)."
+        active = await is_active_chat(chat_id)
+        thumb_task = None
+        if active and not video:
+            # Queued audio needs no stream URL yet: queue it instantly and
+            # cache the file in the background so it starts at once later.
+            file_path, direct = None, None
+            YouTube.prefetch(vidid)
+        else:
+            # build the card image while the audio is being resolved
+            thumb_task = asyncio.ensure_future(gen_thumb(vidid))
+            try:
+                file_path, direct = await YouTube.download(
+                    vidid, mystic, videoid=True, video=status
                 )
-            raise AssistantErr(_["play_16"])
-        if await is_active_chat(chat_id):
+            except Exception as e:
+                thumb_task.cancel()
+                LOGGER(__name__).exception("YouTube download failed for %s", vidid)
+                if "confirm you" in str(e) and "bot" in str(e):
+                    LOGGER(__name__).error(
+                        "YouTube is blocking this server. Add fresh cookies "
+                        "(COOKIE_DATA_B64 / YT_COOKIES_URL / cookies.txt)."
+                    )
+                raise AssistantErr(_["play_16"])
+        if active:
             await put_queue(
                 chat_id,
                 original_chat_id,
@@ -197,15 +207,12 @@ async def stream(
                 "video" if video else "audio",
                 forceplay=forceplay,
             )
-            img = await gen_thumb(vidid)
+            img = await thumb_task
             button = stream_markup(_, vidid, chat_id)
             run = await app.send_photo(
                 original_chat_id,
                 photo=img,
-                caption=_["stream_1"].format(
-                    user_name,
-                    f"https://t.me/{app.username}?start=info_{vidid}",
-                ),
+                caption=await card_caption(_, chat_id),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "stream"
@@ -254,9 +261,7 @@ async def stream(
             run = await app.send_photo(
                 original_chat_id,
                 photo=config.SOUNCLOUD_IMG_URL,
-                caption=_["stream_3"].format(
-                    title, duration_min, user_name
-                ),
+                caption=await card_caption(_, chat_id),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "tg"
@@ -311,9 +316,7 @@ async def stream(
                 photo=config.TELEGRAM_VIDEO_URL
                 if video
                 else config.TELEGRAM_AUDIO_URL,
-                caption=_["stream_4"].format(
-                    title, link, duration_min, user_name
-                ),
+                caption=await card_caption(_, chat_id),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "tg"
@@ -368,10 +371,7 @@ async def stream(
             run = await app.send_photo(
                 original_chat_id,
                 photo=img,
-                caption=_["stream_1"].format(
-                    user_name,
-                    f"https://t.me/{app.username}?start=info_{vidid}",
-                ),
+                caption=await card_caption(_, chat_id),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "tg"
@@ -420,7 +420,7 @@ async def stream(
             run = await app.send_photo(
                 original_chat_id,
                 photo=config.STREAM_IMG_URL,
-                caption=_["stream_2"].format(user_name),
+                caption=await card_caption(_, chat_id),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "tg"

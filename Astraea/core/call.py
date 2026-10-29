@@ -38,6 +38,8 @@ from Astraea.utils.database import (add_active_chat,
                                        remove_active_video_chat,
                                        set_loop)
 from Astraea.utils.exceptions import AssistantErr
+from Astraea.utils import autoplay
+from Astraea.utils.card import card_caption
 from Astraea.utils.inline.play import (stream_markup,
                                           telegram_markup)
 from Astraea.utils.stream.autoclear import auto_clean
@@ -333,6 +335,9 @@ class Call(PyTgCalls):
                 if config.AUTO_DOWNLOADS_CLEAR == str(True):
                     await auto_clean(popped)
             if not check:
+                # autoplay ON -> a random song is appended to the queue and playback continues
+                await autoplay.refill(chat_id, last=popped)
+            if not check:
                 await _clear_(chat_id)
                 return await client.leave_group_call(chat_id)
         except:
@@ -343,6 +348,7 @@ class Call(PyTgCalls):
                 return
         else:
             queued = check[0]["file"]
+            YouTube.prefetch_next(chat_id)
             language = await get_lang(chat_id)
             _ = get_string(language)
             title = (check[0]["title"]).title()
@@ -383,10 +389,7 @@ class Call(PyTgCalls):
                 run = await app.send_photo(
                     original_chat_id,
                     photo=img,
-                    caption=_["stream_1"].format(
-                        user,
-                        f"https://t.me/{app.username}?start=info_{videoid}",
-                    ),
+                    caption=await card_caption(_, chat_id),
                 )
                 db[chat_id][0]["mystic"] = run
                 db[chat_id][0]["markup"] = "tg"
@@ -432,10 +435,7 @@ class Call(PyTgCalls):
                 run = await app.send_photo(
                     original_chat_id,
                     photo=img,
-                    caption=_["stream_1"].format(
-                        user,
-                        f"https://t.me/{app.username}?start=info_{videoid}",
-                    ),
+                    caption=await card_caption(_, chat_id),
                 )
                 db[chat_id][0]["mystic"] = run
                 db[chat_id][0]["markup"] = "stream"
@@ -462,7 +462,7 @@ class Call(PyTgCalls):
                 run = await app.send_photo(
                     original_chat_id,
                     photo=config.STREAM_IMG_URL,
-                    caption=_["stream_2"].format(user),
+                    caption=await card_caption(_, chat_id),
                 )
                 db[chat_id][0]["mystic"] = run
                 db[chat_id][0]["markup"] = "tg"
@@ -492,9 +492,7 @@ class Call(PyTgCalls):
                         photo=config.TELEGRAM_AUDIO_URL
                         if str(streamtype) == "audio"
                         else config.TELEGRAM_VIDEO_URL,
-                        caption=_["stream_3"].format(
-                            title, check[0]["dur"], user
-                        ),
+                        caption=await card_caption(_, chat_id),
                     )
                     db[chat_id][0]["mystic"] = run
                     db[chat_id][0]["markup"] = "tg"
@@ -503,9 +501,7 @@ class Call(PyTgCalls):
                     run = await app.send_photo(
                         original_chat_id,
                         photo=config.SOUNCLOUD_IMG_URL,
-                        caption=_["stream_3"].format(
-                            title, check[0]["dur"], user
-                        ),
+                        caption=await card_caption(_, chat_id),
                     )
                     db[chat_id][0]["mystic"] = run
                     db[chat_id][0]["markup"] = "tg"
@@ -515,10 +511,7 @@ class Call(PyTgCalls):
                     run = await app.send_photo(
                         original_chat_id,
                         photo=img,
-                        caption=_["stream_1"].format(
-                            user,
-                            f"https://t.me/{app.username}?start=info_{videoid}",
-                        ),
+                        caption=await card_caption(_, chat_id),
                     )
                     db[chat_id][0]["mystic"] = run
                     db[chat_id][0]["markup"] = "stream"
