@@ -148,3 +148,18 @@ def help_index(bot_username):
         f"<b>{sc('tap a category for more information')}</b>\n\n"
         + box(rows)
     )
+
+
+def dm_start_text(first_name, level, links=None):
+    return (
+        "✦ <b>𝐀𝐒𝐓𝐑𝐀𝐄𝐀 𝐒𝐘𝐒𝐓𝐄𝐌</b> ✦\n"
+        "◈ <b>𝐒𝐘𝐒𝐓𝐄𝐌 𝐎𝐍𝐋𝐈𝐍𝐄</b> ◈\n\n"
+        "Welcome back.\n\n"
+        f"◈ <b>𝐏𝐋𝐀𝐘𝐄𝐑</b> : {first_name}\n"
+        f"◈ <b>𝐋𝐄𝐕𝐄𝐋</b> : {level}\n"
+        "◈ <b>𝐒𝐓𝐀𝐓𝐔𝐒</b> : Alive\n\n"
+        "⚡ Your music universe awaits.\n"
+        "Use /play to begin your journey.\n\n"
+        "✦ <b>𝐘𝐎𝐔𝐑 𝐌𝐔𝐒𝐈𝐂. 𝐘𝐎𝐔𝐑 𝐔𝐍𝐈𝐕𝐄𝐑𝐒𝐄.</b> ✦"
+        + (f"\n\n{links}" if links else "")
+    )

@@ -66,3 +66,118 @@ def normalize_session_string(value):
     else:
         return s
     return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
+# ---------------------------------------------------------------------------
+# 3. Coloured inline buttons (Telegram layer 222+ "button styles")
+#
+# Pyrogram 1.4.16 predates button styles, so the raw TL constructors are added
+# here and InlineKeyboardButton.write() is patched to use them:
+#   keyboardButtonStyle#4fdd3430   bg_primary (blue) / bg_danger (red) / bg_success (green)
+#   keyboardButtonCallback#e62bc960 and keyboardButtonUrl#d80c25ec  (style:flags.10)
+# Blue ("primary") is applied to normal buttons, red ("danger") to close /
+# delete / stop style buttons. Pass style="primary" | "danger" | "success" to an
+# InlineKeyboardButton to force one. Set BUTTON_COLORS=False to turn it off.
+# ---------------------------------------------------------------------------
+
+import os
+from io import BytesIO
+
+try:
+    from pyrogram.raw import types as _raw_types
+    from pyrogram.raw.core import TLObject as _TLObject
+    from pyrogram.raw.core.primitives import Bytes as _Bytes
+    from pyrogram.raw.core.primitives import Int as _Int
+    from pyrogram.raw.core.primitives import String as _String
+    from pyrogram.types import InlineKeyboardButton as _IKB
+
+    _STYLE_BITS = {"primary": 1, "danger": 2, "success": 4}
+    _DANGER_WORDS = (
+        "close", "delete", "del ", "remove", "stop", "end", "clear",
+        "cancel", "reset", "ban", "block",
+    )
+
+    def _style_object(bit: int) -> bytes:
+        out = BytesIO()
+        out.write(_Int(0x4FDD3430, False))
+        out.write(_Int(bit))
+        return out.getvalue()
+
+    class _StyledCallbackButton(_TLObject):
+        ID = 0xE62BC960
+        QUALNAME = "types.KeyboardButtonCallback"
+        __slots__ = ["text", "data", "bit"]
+
+        def __init__(self, text, data, bit):
+            self.text, self.data, self.bit = text, data, bit
+
+        def write(self, *args) -> bytes:
+            out = BytesIO()
+            out.write(_Int(self.ID, False))
+            out.write(_Int(1 << 10))
+            out.write(_style_object(self.bit))
+            out.write(_String(self.text))
+            out.write(_Bytes(self.data))
+            return out.getvalue()
+
+    class _StyledUrlButton(_TLObject):
+        ID = 0xD80C25EC
+        QUALNAME = "types.KeyboardButtonUrl"
+        __slots__ = ["text", "url", "bit"]
+
+        def __init__(self, text, url, bit):
+            self.text, self.url, self.bit = text, url, bit
+
+        def write(self, *args) -> bytes:
+            out = BytesIO()
+            out.write(_Int(self.ID, False))
+            out.write(_Int(1 << 10))
+            out.write(_style_object(self.bit))
+            out.write(_String(self.text))
+            out.write(_String(self.url))
+            return out.getvalue()
+
+    def _auto_style(button):
+        data = button.callback_data
+        if isinstance(data, bytes):
+            data = data.decode("utf-8", "ignore")
+        key = f"{data or ''} {button.text or ''}".lower()
+        if (data or "").lower() in ("close", "close_btn") or any(
+            w in key for w in _DANGER_WORDS
+        ):
+            return "danger"
+        return "primary"
+
+    _orig_init = _IKB.__init__
+    _orig_write = _IKB.write
+
+    def _init(self, *args, style=None, **kwargs):
+        _orig_init(self, *args, **kwargs)
+        self.style = style
+
+    def _write(self):
+        raw = _orig_write(self)
+        if os.getenv("BUTTON_COLORS", "True").strip().lower() in (
+            "0", "false", "no", "off",
+        ):
+            return raw
+        try:
+            bit = _STYLE_BITS.get(
+                getattr(self, "style", None) or _auto_style(self)
+            )
+            if not bit:
+                return raw
+            if isinstance(raw, _raw_types.KeyboardButtonCallback):
+                if getattr(raw, "requires_password", None):
+                    return raw
+                return _StyledCallbackButton(raw.text, raw.data, bit)
+            if isinstance(raw, _raw_types.KeyboardButtonUrl):
+                return _StyledUrlButton(raw.text, raw.url, bit)
+        except Exception:
+            pass
+        return raw
+
+    _IKB.__init__ = _init
+    _IKB.write = _write
+except Exception as _e:  # never stop the bot because of colours
+    print(f"[button colours disabled] {_e!r}")

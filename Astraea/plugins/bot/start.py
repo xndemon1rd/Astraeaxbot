@@ -209,30 +209,6 @@ async def start_comm(client, message: Message, _):
                     f"{message.from_user.mention} has just started bot to check <code>VIDEO INFORMATION</code>\n\n**USER ID:** {sender_id}\n**USER NAME:** {sender_name}",
                 )
     else:
-        try:
-            await app.resolve_peer(OWNER_ID[0])
-            OWNER = OWNER_ID[0]
-        except:
-            OWNER = None
-        out = private_panel(_, app.username, OWNER)
-        try:
-            UP, CPU, RAM, DISK = await bot_sys_stats()
-        except Exception:
-            UP = CPU = RAM = DISK = "N/A"
-        try:
-            total_users = len(await get_served_users())
-            total_chats = len(await get_served_chats())
-        except Exception:
-            total_users = total_chats = "N/A"
-        owner_mention = "N/A"
-        if OWNER:
-            try:
-                owner_user = await app.get_users(OWNER)
-                owner_mention = richtext.mention(
-                    OWNER, owner_user.first_name or "Developer"
-                )
-            except Exception:
-                owner_mention = richtext.mention(OWNER, "Developer")
         link_parts = [
             richtext.link(
                 "⌜ ᴀᴅᴅ ᴍᴇ ᴛᴏ ʏᴏᴜʀ ɢʀᴏᴜᴘ ⌟",
@@ -254,18 +230,17 @@ async def start_comm(client, message: Message, _):
             )
         )
         links_text = "  •  ".join(link_parts)
-        text = richtext.start_text(
+        from Astraea.utils.levels import get_plays, level_for
+
+        try:
+            user_level = level_for(await get_plays(message.from_user.id))
+        except Exception:
+            user_level = 0
+        text = richtext.dm_start_text(
             richtext.mention(
                 message.from_user.id, message.from_user.first_name
             ),
-            config.MUSIC_BOT_NAME,
-            UP,
-            DISK,
-            CPU,
-            RAM,
-            total_users,
-            total_chats,
-            owner_mention,
+            user_level,
             links_text,
         )
         if config.START_IMG_URL:

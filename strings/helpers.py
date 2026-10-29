@@ -67,7 +67,11 @@ HELP_3 = """✅<u>**𝗕𝗼𝘁 𝗖𝗼𝗺𝗺𝗮𝗻𝗱𝘀:**</u>
 
 **𝗰** 𝘀𝘁𝗮𝗻𝗱𝘀 𝗳𝗼𝗿 𝗰𝗵𝗮𝗻𝗻𝗲𝗹 𝗽𝗹𝗮𝘆.
 
-/queue 𝗼𝗿 /cqueue- 𝗖𝗵𝗲𝗰𝗸 𝗤𝘂𝗲𝘂𝗲 𝗟𝗶𝘀𝘁 𝗼𝗳 𝗠𝘂𝘀𝗶𝗰."""
+/queue 𝗼𝗿 /cqueue- 𝗖𝗵𝗲𝗰𝗸 𝗤𝘂𝗲𝘂𝗲 𝗟𝗶𝘀𝘁 𝗼𝗳 𝗠𝘂𝘀𝗶𝗰.
+
+/level - Check your music level (reply to a user to see theirs).
+
+/toplevel - Top 10 listeners by level."""
 
 HELP_4 = """✅<u>**𝗘𝘅𝘁𝗿𝗮  𝗖𝗼𝗺𝗺𝗮𝗻𝗱𝘀:**</u>
 /start - 𝗦𝘁𝗮𝗿𝘁 𝘁𝗵𝗲 𝗠𝘂𝘀𝗶𝗰 𝗕𝗼𝘁.

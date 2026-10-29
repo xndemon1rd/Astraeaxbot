@@ -60,6 +60,9 @@ async def put_queue(
     if user_id not in userstats:
         userstats[user_id] = []
     userstats[user_id].append(to_append)
+    from Astraea.utils.levels import record_play
+
+    await record_play(user_id, original_chat_id, user)
     return
 
 

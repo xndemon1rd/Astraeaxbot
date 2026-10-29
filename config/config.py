@@ -49,7 +49,8 @@ SONG_DOWNLOAD_DURATION = int(
 LOG_GROUP_ID = _required_int("LOGGER_ID")
 
 # A name for your Music bot.
-MUSIC_BOT_NAME = getenv("MUSIC_BOT_NAME")
+# Optional: defaults to "Astraea" when MUSIC_BOT_NAME is not set.
+MUSIC_BOT_NAME = (getenv("MUSIC_BOT_NAME") or "Astraea").strip() or "Astraea"
 
 # Your User ID.
 OWNER_ID = list(
@@ -360,12 +361,7 @@ if TELEGRAM_VIDEO_URL:
             sys.exit()
 
 
-if not MUSIC_BOT_NAME:
-    print("[ERROR] - MUSIC_BOT_NAME is not set. Please set it in your .env / config vars.")
-    sys.exit()
-
 if not MUSIC_BOT_NAME.isascii():
-    print(
-        "[ERROR] - You've defined MUSIC_BOT_NAME wrong. Please don't use any special characters or Special font for this... Keep it simple and small."
-    )
-    sys.exit()
+    # special fonts break the thumbnail font, so fall back to the default
+    print("[WARNING] - MUSIC_BOT_NAME has special characters, using 'Astraea' instead.")
+    MUSIC_BOT_NAME = "Astraea"
