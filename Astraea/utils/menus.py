@@ -14,6 +14,12 @@ sc = richtext.sc
 HOME_CB = "hm:home"
 HELP_CB = "hm:help"
 
+KIDNAP_LABEL = "⌜ 𝗞ɪᴅɴᴀᴩ ᴍᴇ ⌟"
+FEATURES_LABEL = "⌜ 𝗙ᴇᴀᴛᴜʀᴇꜱ ⌟"
+SUPPORT_LABEL = "⌜ 𝗦𝗨𝗣𝗣𝗢𝗥𝗧 ⌟"
+CHANNEL_LABEL = "⌜ 𝗖𝗛𝗔𝗡𝗡𝗘𝗟 ⌟"
+TEAM_LABEL = "⌜ 𝗧𝗘𝗔𝗠 𝗔𝗤𝗨𝗔 ⌟"
+
 CATEGORIES = [
     ("ᴀᴅᴍɪɴ", "hb1"),
     ("ᴘʟᴀʏ", "hb2"),
@@ -85,56 +91,47 @@ async def send_help_page(chat_id, text):
 
 
 def link_rows(dm=False):
-    """Start-message buttons, attached under the text (reference layout):
+    """Start-message buttons, inside the bubble:
 
-        [        ⌜ kidnap me ⌟        ]
-        [ developer ✔ ][ ❄ support ❄ ]
-        [    help & commands ❓       ]
+        [ ⌜ kidnap me ⌟ ][ ⌜ features ⌟ ]
+        [ ⌜ support ⌟   ][ ⌜ channel ⌟  ]
+        [        ⌜ team aqua ⌟         ]
 
-    In a private chat the help button opens the help menu in place; in groups
-    it deep-links to the bot's DM.
+    In a private chat the features button opens the help menu in place; in
+    groups it deep-links to the bot's DM.  Buttons whose link is not set in
+    the config are left out.
     """
     username = app.username
+    if dm:
+        features = botapi.callback_button(FEATURES_LABEL, HELP_CB, botapi.BLUE)
+    else:
+        features = botapi.url_button(
+            FEATURES_LABEL, f"https://t.me/{username}?start=help", botapi.BLUE
+        )
     rows = [
         [
             botapi.url_button(
-                "⌜ ᴋɪᴅɴᴀᴩ ᴍᴇ ⌟",
+                KIDNAP_LABEL,
                 f"https://t.me/{username}?startgroup=true",
                 botapi.BLUE,
-            )
+            ),
+            features,
         ]
     ]
     second = []
-    dev_link = getattr(config, "DEVELOPER_LINK", None) or config.SUPPORT_CHANNEL
-    if dev_link:
-        second.append(
-            botapi.url_button(
-                f"{sc(getattr(config, 'DEVELOPER_NAME', 'Team Aqua'))} ✔",
-                dev_link,
-                botapi.BLUE,
-            )
-        )
     if config.SUPPORT_GROUP:
         second.append(
-            botapi.url_button(
-                "❄ ꜱᴜᴩᴩᴏʀᴛ ❄", config.SUPPORT_GROUP, botapi.BLUE
-            )
+            botapi.url_button(SUPPORT_LABEL, config.SUPPORT_GROUP, botapi.BLUE)
+        )
+    if config.SUPPORT_CHANNEL:
+        second.append(
+            botapi.url_button(CHANNEL_LABEL, config.SUPPORT_CHANNEL, botapi.BLUE)
         )
     if second:
         rows.append(second)
-    help_label = "ʜᴇʟᴘ & ᴄᴏᴍᴍᴀɴᴅꜱ ❓"
-    if dm:
-        rows.append([botapi.callback_button(help_label, HELP_CB, botapi.BLUE)])
-    else:
-        rows.append(
-            [
-                botapi.url_button(
-                    help_label,
-                    f"https://t.me/{username}?start=help",
-                    botapi.BLUE,
-                )
-            ]
-        )
+    dev_link = getattr(config, "DEVELOPER_LINK", None) or config.SUPPORT_CHANNEL
+    if dev_link:
+        rows.append([botapi.url_button(TEAM_LABEL, dev_link, botapi.BLUE)])
     return rows
 
 

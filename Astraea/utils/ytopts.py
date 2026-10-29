@@ -31,16 +31,20 @@ def _looks_like_netscape(text):
 def _cookies_from_env():
     """Write YouTube cookies given via env vars to a file and return its path.
 
-    YT_COOKIES_B64  base64 of the Netscape cookies.txt (works everywhere)
+    COOKIE_DATA_B64 base64 of the Netscape cookies.txt (works everywhere)
+    YT_COOKIES_B64  same as COOKIE_DATA_B64 (older name, still works)
     YT_COOKIES_URL  private/raw link to the cookies.txt (e.g. a paste)
     YT_COOKIES      the cookies.txt text itself (tabs must survive)
     """
     text = None
-    b64 = (os.getenv("YT_COOKIES_B64") or "").strip()
+    b64 = "".join(
+        (os.getenv("COOKIE_DATA_B64") or os.getenv("YT_COOKIES_B64") or "").split()
+    )
+    b64 += "=" * (-len(b64) % 4)  # tolerate pasted values with lost padding
     url = (os.getenv("YT_COOKIES_URL") or "").strip()
     raw = os.getenv("YT_COOKIES") or ""
     try:
-        if b64:
+        if b64.strip("="):
             text = base64.b64decode(b64).decode("utf-8", "ignore")
         elif url:
             with urllib.request.urlopen(url, timeout=20) as r:
@@ -76,7 +80,7 @@ def cookie_file():
         return path
     log.warning(
         "No YouTube cookies configured. YouTube blocks many server IPs "
-        "('Sign in to confirm you're not a bot'); set YT_COOKIES_B64, "
+        "('Sign in to confirm you're not a bot'); set COOKIE_DATA_B64, "
         "YT_COOKIES_URL or add a cookies.txt."
     )
     return None

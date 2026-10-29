@@ -117,6 +117,7 @@ async def play_commnd(
                 )
             except Exception as e:
                 ex_type = type(e).__name__
+                LOGGER(__name__).exception("Play failed: %s", ex_type)
                 err = (
                     e
                     if ex_type == "AssistantErr"
@@ -167,6 +168,7 @@ async def play_commnd(
                 )
             except Exception as e:
                 ex_type = type(e).__name__
+                LOGGER(__name__).exception("Play failed: %s", ex_type)
                 err = (
                     e
                     if ex_type == "AssistantErr"
@@ -323,6 +325,7 @@ async def play_commnd(
                 )
             except Exception as e:
                 ex_type = type(e).__name__
+                LOGGER(__name__).exception("Play failed: %s", ex_type)
                 err = (
                     e
                     if ex_type == "AssistantErr"
@@ -361,6 +364,7 @@ async def play_commnd(
                 )
             except Exception as e:
                 ex_type = type(e).__name__
+                LOGGER(__name__).exception("Play failed: %s", ex_type)
                 err = (
                     e
                     if ex_type == "AssistantErr"
@@ -429,6 +433,7 @@ async def play_commnd(
             )
         except Exception as e:
             ex_type = type(e).__name__
+            LOGGER(__name__).exception("Play failed: %s", ex_type)
             err = (
                 e
                 if ex_type == "AssistantErr"
@@ -574,6 +579,7 @@ async def play_music(client, CallbackQuery, _):
         )
     except Exception as e:
         ex_type = type(e).__name__
+        LOGGER(__name__).exception("Play failed: %s", ex_type)
         err = (
             e
             if ex_type == "AssistantErr"
@@ -684,6 +690,7 @@ async def play_playlists_command(client, CallbackQuery, _):
         )
     except Exception as e:
         ex_type = type(e).__name__
+        LOGGER(__name__).exception("Play failed: %s", ex_type)
         err = (
             e
             if ex_type == "AssistantErr"

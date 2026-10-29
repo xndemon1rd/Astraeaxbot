@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from typing import Union
 
 from pyrogram import Client
-from pyrogram.errors import (ChatAdminRequired,
+from pyrogram.errors import (ChatAdminRequired, PeerIdInvalid,
                              UserAlreadyParticipant,
                              UserNotParticipant)
 from pyrogram.types import InlineKeyboardMarkup
@@ -207,7 +207,7 @@ class Call(PyTgCalls):
                 raise AssistantErr(
                     _["call_2"].format(userbot.username, userbot.id)
                 )
-        except UserNotParticipant:
+        except (UserNotParticipant, PeerIdInvalid):
             chat = await app.get_chat(chat_id)
             if chat.username:
                 try:
@@ -280,7 +280,7 @@ class Call(PyTgCalls):
                 stream,
                 stream_type=StreamType().pulse_stream,
             )
-        except NoActiveGroupCall:
+        except (NoActiveGroupCall, PeerIdInvalid):
             try:
                 await self.join_assistant(original_chat_id, chat_id)
             except Exception as e:
@@ -292,6 +292,9 @@ class Call(PyTgCalls):
                     stream_type=StreamType().pulse_stream,
                 )
             except Exception as e:
+                LOGGER(__name__).exception(
+                    "Assistant could not join the voice chat of %s", chat_id
+                )
                 raise AssistantErr(
                     "**No Active Voice Chat Found**\n\nPlease make sure group's voice chat is enabled. If already enabled, please end it and start fresh voice chat again and if the problem continues, try /restart"
                 )
