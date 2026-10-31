@@ -67,8 +67,25 @@ async def init():
     except:
         pass
     await Astraea.decorators()
+    # smart music cache (off unless CACHE_CHANNELS is configured)
+    try:
+        from Astraea import YouTube
+        from Astraea.core.mongo import mongodb
+        from smartcache import runtime as smartcache
+
+        await smartcache.start(app, mongodb, YouTube)
+    except Exception:
+        LOGGER("Astraea").exception(
+            "Smart cache failed to start; continuing without it"
+        )
     LOGGER("Astraea").info("Astraea Music Bot Started Successfully")
     await idle()
+    try:
+        from smartcache import runtime as smartcache
+
+        await smartcache.stop()
+    except Exception:
+        pass
 
 
 if __name__ == "__main__":

@@ -46,6 +46,7 @@ from Astraea.utils.database import (add_active_chat,
                                        set_loop)
 from Astraea.utils.exceptions import AssistantErr
 from Astraea.utils import autoplay
+from smartcache import hooks as cachehooks
 from Astraea.utils.card import card_caption
 from Astraea.utils.inline.play import (stream_markup,
                                           telegram_markup)
@@ -180,6 +181,7 @@ class Call(PyTgCalls):
     ):
         assistant = await group_assistant(self, chat_id)
         await self._change(assistant, chat_id, link, video)
+        cachehooks.started_from_queue(chat_id)
 
     async def _change(self, assistant, chat_id, link, video=None):
         """change_stream that survives NoAudioSourceFound (re-downloads once)."""
@@ -479,6 +481,7 @@ class Call(PyTgCalls):
                         original_chat_id,
                         text=_["call_9"],
                     )
+                cachehooks.started_from_queue(chat_id)
                 img = await gen_thumb(videoid)
                 button = stream_markup(_, videoid, chat_id)
                 await mystic.delete()
@@ -535,6 +538,7 @@ class Call(PyTgCalls):
                         original_chat_id,
                         text=_["call_9"],
                     )
+                cachehooks.started_from_queue(chat_id)
                 if videoid == "telegram":
                     button = telegram_markup(_, chat_id)
                     run = await app.send_photo(

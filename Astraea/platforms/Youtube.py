@@ -433,6 +433,14 @@ class YouTubeAPI:
             hit = cached_file(vid)
             if hit:  # already on disk: starts instantly, no network
                 return hit, True
+            if vid:
+                # smart cache: a copy in the private storage channel means the
+                # original source is not contacted at all
+                from smartcache.hooks import lookup
+
+                hit = await lookup(vid)
+                if hit:
+                    return hit, True
             if _fast_play() and vid:
                 url = None
                 hit_url = _url_cache.get(vid)
@@ -493,6 +501,26 @@ class YouTubeAPI:
             raise RuntimeError("could not get an audio source for " + link)
         return path
 
+    async def ensure_file(self, vid):
+        """Local audio file for ``vid`` for the smart cache to upload.
+
+        Reuses the finished download or the in-flight background prefetch, so
+        caching never downloads a track a second time.
+        """
+        hit = cached_file(vid)
+        if hit:
+            return hit
+        task = _inflight.get(vid)
+        if task is not None:
+            try:
+                await asyncio.shield(task)
+            except Exception:
+                pass
+            hit = cached_file(vid)
+            if hit:
+                return hit
+        return await self.download_file(self.base + vid)
+
     async def recover(self, link: str):
         """A playable local file for a stream URL / link that just failed."""
         vid = _video_id(link)
@@ -547,6 +575,10 @@ class YouTubeAPI:
 
         async def _run():
             try:
+                from smartcache.hooks import lookup
+
+                if await lookup(vid):  # cached copy saved to downloads/
+                    return
                 await loop.run_in_executor(None, _dl)
             except Exception:
                 pass

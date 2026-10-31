@@ -21,6 +21,7 @@ from Astraea.utils.database import (add_active_chat,
                                        is_video_allowed, music_on)
 from Astraea.utils.exceptions import AssistantErr
 from Astraea.utils.card import card_caption
+from smartcache import hooks as cachehooks
 from Astraea.utils.inline.play import (stream_markup,
                                           telegram_markup)
 from Astraea.utils.inline.playlist import close_markup
@@ -113,6 +114,8 @@ async def stream(
                     "video" if video else "audio",
                     forceplay=forceplay,
                 )
+                if not video:
+                    cachehooks.started(vidid, title, duration_sec)
                 img = await gen_thumb(vidid)
                 button = stream_markup(_, vidid, chat_id)
                 run = await app.send_photo(
@@ -207,6 +210,8 @@ async def stream(
                 "video" if video else "audio",
                 forceplay=forceplay,
             )
+            if not video:
+                cachehooks.started(vidid, title, cachehooks._seconds(duration_min))
             img = await thumb_task
             button = stream_markup(_, vidid, chat_id)
             run = await app.send_photo(
