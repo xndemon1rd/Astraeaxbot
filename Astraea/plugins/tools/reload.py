@@ -17,6 +17,7 @@ from Astraea.utils.decorators import (ActualAdminCB, AdminActual,
                                          language)
 from Astraea.utils import botapi
 from Astraea.utils.formatters import alpha_to_int
+from strings.rich import say as _say
 
 ### Multi-Lang Commands
 RELOAD_COMMAND = get_command("RELOAD_COMMAND")
@@ -47,7 +48,7 @@ async def reload_admin_cache(client, message: Message, _):
         await message.reply_text(_["admin_20"])
     except:
         await message.reply_text(
-            "𝗙𝗮𝗶𝗹𝗲𝗱 𝘁𝗼 𝗿𝗲𝗹𝗼𝗮𝗱 𝗮𝗱𝗺𝗶𝗻𝗰𝗮𝗰𝗵𝗲. 𝗠𝗮𝗸𝗲 𝘀𝘂𝗿𝗲 𝗕𝗼𝘁 𝗶𝘀 𝗮𝗱𝗺𝗶𝗻 𝗶𝗻 𝘆𝗼𝘂𝗿 𝗰𝗵𝗮𝘁."
+            _say("𝗙𝗮𝗶𝗹𝗲𝗱 𝘁𝗼 𝗿𝗲𝗹𝗼𝗮𝗱 𝗮𝗱𝗺𝗶𝗻𝗰𝗮𝗰𝗵𝗲. 𝗠𝗮𝗸𝗲 𝘀𝘂𝗿𝗲 𝗕𝗼𝘁 𝗶𝘀 𝗮𝗱𝗺𝗶𝗻 𝗶𝗻 𝘆𝗼𝘂𝗿 𝗰𝗵𝗮𝘁.", "RELOAD")
         )
 
 
@@ -60,7 +61,7 @@ async def reload_admin_cache(client, message: Message, _):
 @AdminActual
 async def restartbot(client, message: Message, _):
     mystic = await message.reply_text(
-        f"𝗣𝗹𝗲𝗮𝘀𝗲 𝗪𝗮𝗶𝘁.. 𝗥𝗲𝘀𝘁𝗮𝗿𝘁𝗶𝗻𝗴 {MUSIC_BOT_NAME} 𝗳𝗼𝗿 𝘆𝗼𝘂𝗿 𝗰𝗵𝗮𝘁.."
+        _say(f"𝗣𝗹𝗲𝗮𝘀𝗲 𝗪𝗮𝗶𝘁.. 𝗥𝗲𝘀𝘁𝗮𝗿𝘁𝗶𝗻𝗴 {MUSIC_BOT_NAME} 𝗳𝗼𝗿 𝘆𝗼𝘂𝗿 𝗰𝗵𝗮𝘁..", "RELOAD")
     )
     await asyncio.sleep(1)
     try:
@@ -80,7 +81,7 @@ async def restartbot(client, message: Message, _):
         except:
             pass
     return await mystic.edit_text(
-        "𝗦𝘂𝗰𝗰𝗲𝘀𝘀𝗳𝘂𝗹𝗹𝘆 𝗿𝗲𝘀𝘁𝗮𝗿𝘁𝗲𝗱. 𝗧𝗿𝘆 𝗽𝗹𝗮𝘆𝗶𝗻𝗴 𝗻𝗼𝘄.."
+        _say("𝗦𝘂𝗰𝗰𝗲𝘀𝘀𝗳𝘂𝗹𝗹𝘆 𝗿𝗲𝘀𝘁𝗮𝗿𝘁𝗲𝗱. 𝗧𝗿𝘆 𝗽𝗹𝗮𝘆𝗶𝗻𝗴 𝗻𝗼𝘄..", "RELOAD")
     )
 
 
@@ -120,7 +121,7 @@ async def stop_download(client, CallbackQuery: CallbackQuery, _):
                 "𝗗𝗼𝘄𝗻𝗹𝗼𝗮𝗱𝗶𝗻𝗴 𝗖𝗮𝗻𝗰𝗲𝗹𝗹𝗲𝗱", show_alert=True
             )
             return await CallbackQuery.edit_message_text(
-                f"𝗗𝗼𝘄𝗻𝗹𝗼𝗮𝗱 𝗖𝗮𝗻𝗰𝗲𝗹𝗹𝗲𝗱 𝗯𝘆 {CallbackQuery.from_user.mention}"
+                _say(f"𝗗𝗼𝘄𝗻𝗹𝗼𝗮𝗱 𝗖𝗮𝗻𝗰𝗲𝗹𝗹𝗲𝗱 𝗯𝘆 {CallbackQuery.from_user.mention}", "RELOAD")
             )
         except:
             return await CallbackQuery.answer(

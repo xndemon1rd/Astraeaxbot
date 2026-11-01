@@ -31,6 +31,7 @@ from Astraea.utils.database import (add_served_chat,
 from Astraea.utils.decorators.language import LanguageStart
 from Astraea.utils.inline import (help_pannel, private_panel,
                                      start_pannel)
+from strings.rich import say as _say
 
 loop = asyncio.get_running_loop()
 
@@ -58,7 +59,7 @@ async def start_comm(client, message: Message, _):
             if name == "help_5":
                 if message.from_user.id not in SUDOERS:
                     return await message.reply_text(
-                        "𝗢𝗻𝗹𝘆 𝗳𝗼𝗿 𝗦𝘂𝗱𝗼 𝗨𝘀𝗲𝗿𝘀"
+                        _say("𝗢𝗻𝗹𝘆 𝗳𝗼𝗿 𝗦𝘂𝗱𝗼 𝗨𝘀𝗲𝗿𝘀", "START")
                     )
                 return await message.reply_text(helpers.HELP_5)
             if name in cat:
@@ -70,7 +71,7 @@ async def start_comm(client, message: Message, _):
             return await message.reply_text(_["song_2"])
         if name[0:3] == "sta":
             m = await message.reply_text(
-                "🔎 𝗙𝗲𝘁𝗰𝗵𝗶𝗻𝗴 𝘆𝗼𝘂𝗿 𝗽𝗲𝗿𝘀𝗼𝗻𝗮𝗹 𝘀𝘁𝗮𝘁𝘀.!"
+                _say("🔎 𝗙𝗲𝘁𝗰𝗵𝗶𝗻𝗴 𝘆𝗼𝘂𝗿 𝗽𝗲𝗿𝘀𝗼𝗻𝗮𝗹 𝘀𝘁𝗮𝘁𝘀.!", "START")
             )
             stats = await get_userss(message.from_user.id)
             tot = len(stats)
@@ -139,18 +140,18 @@ async def start_comm(client, message: Message, _):
                 return await Telegram.send_split_text(message, lyrics)
             else:
                 return await message.reply_text(
-                    "𝗙𝗮𝗶𝗹𝗲𝗱 𝘁𝗼 𝗴𝗲𝘁 𝗹𝘆𝗿𝗶𝗰𝘀."
+                    _say("𝗙𝗮𝗶𝗹𝗲𝗱 𝘁𝗼 𝗴𝗲𝘁 𝗹𝘆𝗿𝗶𝗰𝘀.", "START")
                 )
         if name[0:3] == "del":
             await del_plist_msg(client=client, message=message, _=_)
         if name[0:3] == "inf":
-            m = await message.reply_text("🔎 𝗙𝗲𝘁𝗰𝗵𝗶𝗻𝗴 𝗜𝗻𝗳𝗼!")
+            m = await message.reply_text(_say("🔎 𝗙𝗲𝘁𝗰𝗵𝗶𝗻𝗴 𝗜𝗻𝗳𝗼!", "START"))
             query = (str(name)).replace("info_", "", 1)
             query = f"https://www.youtube.com/watch?v={query}"
             results = VideosSearch(query, limit=1)
             found = (await results.next())["result"]
             if not found:
-                return await m.edit("𝗙𝗮𝗶𝗹𝗲𝗱 𝘁𝗼 𝗳𝗲𝘁𝗰𝗵 𝘃𝗶𝗱𝗲𝗼 𝗶𝗻𝗳𝗼𝗿𝗺𝗮𝘁𝗶𝗼𝗻.")
+                return await m.edit(_say("𝗙𝗮𝗶𝗹𝗲𝗱 𝘁𝗼 𝗳𝗲𝘁𝗰𝗵 𝘃𝗶𝗱𝗲𝗼 𝗶𝗻𝗳𝗼𝗿𝗺𝗮𝘁𝗶𝗼𝗻.", "START"))
             for result in found:
                 title = result["title"]
                 duration = result["duration"]
@@ -242,7 +243,7 @@ async def welcome(client, message: Message):
     if config.PRIVATE_BOT_MODE == str(True):
         if not await is_served_private_chat(message.chat.id):
             await message.reply_text(
-                "**𝗣𝗿𝗶𝘃𝗮𝘁𝗲 𝗠𝘂𝘀𝗶𝗰 𝗕𝗼𝘁**\n\n𝗢𝗻𝗹𝘆 𝗳𝗼𝗿 𝗮𝘂𝘁𝗵𝗼𝗿𝗶𝘇𝗲𝗱 𝗰𝗵𝗮𝘁𝘀 𝗳𝗿𝗼𝗺 𝘁𝗵𝗲 𝗼𝘄𝗻𝗲𝗿. 𝗔𝘀𝗸 𝗺𝘆 𝗼𝘄𝗻𝗲𝗿 𝘁𝗼 𝗮𝗹𝗹𝗼𝘄 𝘆𝗼𝘂𝗿 𝗰𝗵𝗮𝘁 𝗳𝗶𝗿𝘀𝘁."
+                _say("**𝗣𝗿𝗶𝘃𝗮𝘁𝗲 𝗠𝘂𝘀𝗶𝗰 𝗕𝗼𝘁**\n\n𝗢𝗻𝗹𝘆 𝗳𝗼𝗿 𝗮𝘂𝘁𝗵𝗼𝗿𝗶𝘇𝗲𝗱 𝗰𝗵𝗮𝘁𝘀 𝗳𝗿𝗼𝗺 𝘁𝗵𝗲 𝗼𝘄𝗻𝗲𝗿. 𝗔𝘀𝗸 𝗺𝘆 𝗼𝘄𝗻𝗲𝗿 𝘁𝗼 𝗮𝗹𝗹𝗼𝘄 𝘆𝗼𝘂𝗿 𝗰𝗵𝗮𝘁 𝗳𝗶𝗿𝘀𝘁.", "START")
             )
             return await app.leave_chat(message.chat.id)
     else:

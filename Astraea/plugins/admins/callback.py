@@ -25,6 +25,7 @@ from Astraea.utils.inline.play import (panel_markup_1,
                                           telegram_markup)
 from Astraea.utils.stream.autoclear import auto_clean
 from Astraea.utils.thumbnails import gen_thumb
+from strings.rich import say as _say
 
 wrong = {}
 
@@ -228,7 +229,7 @@ async def del_back_playlist(client, CallbackQuery, _):
                 await autoplay.refill(chat_id, last=popped)
             if not check:
                 await CallbackQuery.edit_message_text(
-                    f"𝗦𝗸𝗶𝗽𝗽𝗲𝗱 𝗯𝘆 {mention}"
+                    _say(f"𝗦𝗸𝗶𝗽𝗽𝗲𝗱 𝗯𝘆 {mention}", "PLAYER")
                 )
                 await CallbackQuery.message.reply_text(
                     _["admin_10"].format(mention)
@@ -240,7 +241,7 @@ async def del_back_playlist(client, CallbackQuery, _):
         except:
             try:
                 await CallbackQuery.edit_message_text(
-                    f"𝗦𝗸𝗶𝗽𝗽𝗲𝗱 𝗯𝘆 {mention}"
+                    _say(f"𝗦𝗸𝗶𝗽𝗽𝗲𝗱 𝗯𝘆 {mention}", "PLAYER")
                 )
                 await CallbackQuery.message.reply_text(
                     _["admin_10"].format(mention)

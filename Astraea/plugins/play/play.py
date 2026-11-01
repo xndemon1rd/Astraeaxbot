@@ -31,6 +31,7 @@ from Astraea.utils.inline.play import (livestream_markup,
 from Astraea.utils.inline.playlist import botplaylist_markup
 from Astraea.utils.logger import play_logs
 from Astraea.utils.stream.stream import stream
+from strings.rich import say as _say
 
 # Command
 PLAY_COMMAND = get_command("PLAY_COMMAND")
@@ -216,7 +217,7 @@ async def play_commnd(
                 and not config.SPOTIFY_CLIENT_SECRET
             ):
                 return await mystic.edit_text(
-                    "𝗧𝗵𝗶𝘀 𝗯𝗼𝘁 𝗶𝘀𝗻'𝘁 𝗮𝗯𝗹𝗲 𝘁𝗼 𝗽𝗹𝗮𝘆 𝘀𝗽𝗼𝘁𝗶𝗳𝘆 𝗾𝘂𝗲𝗿𝗶𝗲𝘀. 𝗣𝗹𝗲𝗮𝘀𝗲 𝗮𝘀𝗸 𝗺𝘆 𝗼𝘄𝗻𝗲𝗿 𝘁𝗼 𝗲𝗻𝗮𝗯𝗹𝗲 𝘀𝗽𝗼𝘁𝗶𝗳𝘆."
+                    _say("𝗧𝗵𝗶𝘀 𝗯𝗼𝘁 𝗶𝘀𝗻'𝘁 𝗮𝗯𝗹𝗲 𝘁𝗼 𝗽𝗹𝗮𝘆 𝘀𝗽𝗼𝘁𝗶𝗳𝘆 𝗾𝘂𝗲𝗿𝗶𝗲𝘀. 𝗣𝗹𝗲𝗮𝘀𝗲 𝗮𝘀𝗸 𝗺𝘆 𝗼𝘄𝗻𝗲𝗿 𝘁𝗼 𝗲𝗻𝗮𝗯𝗹𝗲 𝘀𝗽𝗼𝘁𝗶𝗳𝘆.", "PLAYER")
                 )
             if "track" in url:
                 try:
@@ -338,7 +339,7 @@ async def play_commnd(
                 await Astraea.stream_call(url)
             except NoActiveGroupCall:
                 await mystic.edit_text(
-                    "𝗧𝗵𝗲𝗿𝗲'𝘀 𝗮𝗻 𝗶𝘀𝘀𝘂𝗲 𝘄𝗶𝘁𝗵 𝘁𝗵𝗲 𝗯𝗼𝘁. 𝗣𝗹𝗲𝗮𝘀𝗲 𝗿𝗲𝗽𝗼𝗿𝘁 𝗶𝘁 𝘁𝗼 𝗺𝘆 𝗼𝘄𝗻𝗲𝗿 𝗮𝗻𝗱 𝗮𝘀𝗸 𝘁𝗵𝗲𝗺 𝘁𝗼 𝗰𝗵𝗲𝗰𝗸 𝗹𝗼𝗴𝗴𝗲𝗿 𝗴𝗿𝗼𝘂𝗽."
+                    _say("𝗧𝗵𝗲𝗿𝗲'𝘀 𝗮𝗻 𝗶𝘀𝘀𝘂𝗲 𝘄𝗶𝘁𝗵 𝘁𝗵𝗲 𝗯𝗼𝘁. 𝗣𝗹𝗲𝗮𝘀𝗲 𝗿𝗲𝗽𝗼𝗿𝘁 𝗶𝘁 𝘁𝗼 𝗺𝘆 𝗼𝘄𝗻𝗲𝗿 𝗮𝗻𝗱 𝗮𝘀𝗸 𝘁𝗵𝗲𝗺 𝘁𝗼 𝗰𝗵𝗲𝗰𝗸 𝗹𝗼𝗴𝗴𝗲𝗿 𝗴𝗿𝗼𝘂𝗽.", "PLAYER")
                 )
                 return await app.send_message(
                     config.LOG_GROUP_ID,

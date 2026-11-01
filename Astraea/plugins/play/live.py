@@ -10,6 +10,7 @@ from Astraea import YouTube, app
 from Astraea.utils.channelplay import get_channeplayCB
 from Astraea.utils.decorators.language import languageCB
 from Astraea.utils.stream.stream import stream
+from strings.rich import say as _say
 
 
 @app.on_callback_query(filters.regex("LiveStream") & ~BANNED_USERS)
@@ -69,5 +70,5 @@ async def play_live_stream(client, CallbackQuery, _):
             )
             return await mystic.edit_text(err)
     else:
-        return await mystic.edit_text("𝗡𝗼𝘁 𝗮 𝗹𝗶𝘃𝗲 𝘀𝘁𝗿𝗲𝗮𝗺")
+        return await mystic.edit_text(_say("𝗡𝗼𝘁 𝗮 𝗹𝗶𝘃𝗲 𝘀𝘁𝗿𝗲𝗮𝗺", "LIVE"))
     await mystic.delete()

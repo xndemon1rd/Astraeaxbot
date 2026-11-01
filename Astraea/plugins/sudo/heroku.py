@@ -27,6 +27,7 @@ from Astraea.utils.database import (get_active_chats,
                                        remove_active_video_chat)
 from Astraea.utils.decorators.language import language
 from Astraea.utils.pastebin import Astraeabin
+from strings.rich import say as _say
 
 # Commands
 GETLOG_COMMAND = get_command("GETLOG_COMMAND")
@@ -186,7 +187,7 @@ async def usage_dynos(client, message, _):
     path = "/accounts/" + account_id + "/actions/get-quota"
     r = requests.get("https://api.heroku.com" + path, headers=headers)
     if r.status_code != 200:
-        return await dyno.edit("𝗨𝗻𝗮𝗯𝗹𝗲 𝘁𝗼 𝗳𝗲𝘁𝗰𝗵.")
+        return await dyno.edit(_say("𝗨𝗻𝗮𝗯𝗹𝗲 𝘁𝗼 𝗳𝗲𝘁𝗰𝗵.", "HEROKU"))
     result = r.json()
     quota = result["account_quota"]
     quota_used = result["quota_used"]
@@ -243,7 +244,7 @@ async def update_(client, message, _):
     ):
         verification = str(checks.count())
     if verification == "":
-        return await response.edit("𝗕𝗼𝘁 𝗶𝘀 𝘂𝗽-𝘁𝗼-𝗱𝗮𝘁𝗲!")
+        return await response.edit(_say("𝗕𝗼𝘁 𝗶𝘀 𝘂𝗽-𝘁𝗼-𝗱𝗮𝘁𝗲!", "HEROKU"))
     updates = ""
     ordinal = lambda format: "%d%s" % (
         format,
@@ -320,7 +321,7 @@ async def update_(client, message, _):
 
 @app.on_message(filters.command(REBOOT_COMMAND) & SUDOERS)
 async def restart_(_, message):
-    response = await message.reply_text("𝗥𝗲𝘀𝘁𝗮𝗿𝘁𝗶𝗻𝗴....")
+    response = await message.reply_text(_say("𝗥𝗲𝘀𝘁𝗮𝗿𝘁𝗶𝗻𝗴....", "HEROKU"))
     served_chats = await get_active_chats()
     for x in served_chats:
         try:
@@ -342,6 +343,6 @@ async def restart_(_, message):
     except:
         pass
     await response.edit(
-        "𝗥𝗲𝗯𝗼𝗼𝘁 𝗵𝗮𝘀 𝗯𝗲𝗲𝗻 𝗶𝗻𝗶𝘁𝗶𝗮𝘁𝗲𝗱 𝘀𝘂𝗰𝗰𝗲𝘀𝘀𝗳𝘂𝗹𝗹𝘆! 𝗪𝗮𝗶𝘁 𝗳𝗼𝗿 1 - 2 𝗺𝗶𝗻𝘂𝘁𝗲𝘀 𝘂𝗻𝘁𝗶𝗹 𝘁𝗵𝗲 𝗯𝗼𝘁 𝗿𝗲𝘀𝘁𝗮𝗿𝘁𝘀."
+        _say("𝗥𝗲𝗯𝗼𝗼𝘁 𝗵𝗮𝘀 𝗯𝗲𝗲𝗻 𝗶𝗻𝗶𝘁𝗶𝗮𝘁𝗲𝗱 𝘀𝘂𝗰𝗰𝗲𝘀𝘀𝗳𝘂𝗹𝗹𝘆! 𝗪𝗮𝗶𝘁 𝗳𝗼𝗿 1 - 2 𝗺𝗶𝗻𝘂𝘁𝗲𝘀 𝘂𝗻𝘁𝗶𝗹 𝘁𝗵𝗲 𝗯𝗼𝘁 𝗿𝗲𝘀𝘁𝗮𝗿𝘁𝘀.", "HEROKU")
     )
     os.system(f"kill -9 {os.getpid()} && bash start")

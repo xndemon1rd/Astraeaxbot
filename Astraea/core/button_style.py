@@ -1,7 +1,8 @@
 # Shared button-colour rules (Shizu style).
 #
-#   red    ("danger")  : Close and destructive buttons (delete, cancel...)
-#   blue   ("primary") : everything else (player controls, play, support,
+#   red    ("danger")  : Close, destructive buttons (delete, cancel...) and the
+#                        Pause / Resume toggle of the player card
+#   blue   ("primary") : everything else (skip, end, play, support,
 #                        navigation, settings, stats...)
 #
 # There is no green: an explicit style="success" is treated as blue.
@@ -33,7 +34,7 @@ _RED_CALLBACKS = {
 }
 
 # ── text rules (whole words, after small-caps / bold-unicode is un-styled) ────
-_RED_WORDS = {"close", "delete", "remove", "cancel", "clear"}
+_RED_WORDS = {"close", "delete", "remove", "cancel", "clear", "pause", "resume"}
 
 _SMALLCAPS = str.maketrans(
     {

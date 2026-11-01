@@ -9,6 +9,7 @@ from pyrogram import filters
 from strings import get_command
 from Astraea import app
 from Astraea.misc import SUDOERS
+from strings.rich import say as _say
 
 # Commands
 SPEEDTEST_COMMAND = get_command("SPEEDTEST_COMMAND")
@@ -18,13 +19,13 @@ def testspeed(m):
     try:
         test = speedtest.Speedtest()
         test.get_best_server()
-        m = m.edit("𝗥𝘂𝗻𝗻𝗶𝗻𝗴 𝗗𝗼𝘄𝗻𝗹𝗼𝗮𝗱 𝗦𝗽𝗲𝗲𝗱𝗧𝗲𝘀𝘁")
+        m = m.edit(_say("𝗥𝘂𝗻𝗻𝗶𝗻𝗴 𝗗𝗼𝘄𝗻𝗹𝗼𝗮𝗱 𝗦𝗽𝗲𝗲𝗱𝗧𝗲𝘀𝘁", "SPEEDTEST"))
         test.download()
-        m = m.edit("𝗥𝘂𝗻𝗻𝗶𝗻𝗴 𝗨𝗽𝗹𝗼𝗮𝗱 𝗦𝗽𝗲𝗲𝗱𝗧𝗲𝘀𝘁")
+        m = m.edit(_say("𝗥𝘂𝗻𝗻𝗶𝗻𝗴 𝗨𝗽𝗹𝗼𝗮𝗱 𝗦𝗽𝗲𝗲𝗱𝗧𝗲𝘀𝘁", "SPEEDTEST"))
         test.upload()
         test.results.share()
         result = test.results.dict()
-        m = m.edit("𝗦𝗵𝗮𝗿𝗶𝗻𝗴 𝗦𝗽𝗲𝗲𝗱𝗧𝗲𝘀𝘁 𝗥𝗲𝘀𝘂𝗹𝘁𝘀")
+        m = m.edit(_say("𝗦𝗵𝗮𝗿𝗶𝗻𝗴 𝗦𝗽𝗲𝗲𝗱𝗧𝗲𝘀𝘁 𝗥𝗲𝘀𝘂𝗹𝘁𝘀", "SPEEDTEST"))
     except Exception as e:
         return m.edit(e)
     return result
@@ -32,7 +33,7 @@ def testspeed(m):
 
 @app.on_message(filters.command(SPEEDTEST_COMMAND) & SUDOERS)
 async def speedtest_function(client, message):
-    m = await message.reply_text("𝗥𝘂𝗻𝗻𝗶𝗻𝗴 𝗦𝗽𝗲𝗲𝗱 𝘁𝗲𝘀𝘁")
+    m = await message.reply_text(_say("𝗥𝘂𝗻𝗻𝗶𝗻𝗴 𝗦𝗽𝗲𝗲𝗱 𝘁𝗲𝘀𝘁", "SPEEDTEST"))
     loop = asyncio.get_event_loop()
     result = await loop.run_in_executor(None, testspeed, m)
     output = f"""**Speedtest Results**

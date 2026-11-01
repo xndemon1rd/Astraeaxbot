@@ -16,6 +16,7 @@ from Astraea.utils.database import (get_cmode, get_lang,
                                        is_served_private_chat)
 from Astraea.utils.database.memorydatabase import is_maintenance
 from Astraea.utils.inline.playlist import botplaylist_markup
+from strings.rich import say as _say
 
 
 def PlayWrapper(command):
@@ -23,12 +24,12 @@ def PlayWrapper(command):
         if await is_maintenance() is False:
             if message.from_user.id not in SUDOERS:
                 return await message.reply_text(
-                    "𝗕𝗼𝘁 𝗶𝘀 𝘂𝗻𝗱𝗲𝗿 𝗺𝗮𝗶𝗻𝘁𝗲𝗻𝗮𝗻𝗰𝗲. 𝗣𝗹𝗲𝗮𝘀𝗲 𝘄𝗮𝗶𝘁 𝗳𝗼𝗿 𝘀𝗼𝗺𝗲 𝘁𝗶𝗺𝗲..."
+                    _say("𝗕𝗼𝘁 𝗶𝘀 𝘂𝗻𝗱𝗲𝗿 𝗺𝗮𝗶𝗻𝘁𝗲𝗻𝗮𝗻𝗰𝗲. 𝗣𝗹𝗲𝗮𝘀𝗲 𝘄𝗮𝗶𝘁 𝗳𝗼𝗿 𝘀𝗼𝗺𝗲 𝘁𝗶𝗺𝗲...", "PLAYER")
                 )
         if PRIVATE_BOT_MODE == str(True):
             if not await is_served_private_chat(message.chat.id):
                 await message.reply_text(
-                    "**𝗣𝗿𝗶𝘃𝗮𝘁𝗲 𝗠𝘂𝘀𝗶𝗰 𝗕𝗼𝘁**\n\n𝗢𝗻𝗹𝘆 𝗳𝗼𝗿 𝗮𝘂𝘁𝗵𝗼𝗿𝗶𝘇𝗲𝗱 𝗰𝗵𝗮𝘁𝘀 𝗳𝗿𝗼𝗺 𝘁𝗵𝗲 𝗼𝘄𝗻𝗲𝗿. 𝗔𝘀𝗸 𝗺𝘆 𝗼𝘄𝗻𝗲𝗿 𝘁𝗼 𝗮𝗹𝗹𝗼𝘄 𝘆𝗼𝘂𝗿 𝗰𝗵𝗮𝘁 𝗳𝗶𝗿𝘀𝘁."
+                    _say("**𝗣𝗿𝗶𝘃𝗮𝘁𝗲 𝗠𝘂𝘀𝗶𝗰 𝗕𝗼𝘁**\n\n𝗢𝗻𝗹𝘆 𝗳𝗼𝗿 𝗮𝘂𝘁𝗵𝗼𝗿𝗶𝘇𝗲𝗱 𝗰𝗵𝗮𝘁𝘀 𝗳𝗿𝗼𝗺 𝘁𝗵𝗲 𝗼𝘄𝗻𝗲𝗿. 𝗔𝘀𝗸 𝗺𝘆 𝗼𝘄𝗻𝗲𝗿 𝘁𝗼 𝗮𝗹𝗹𝗼𝘄 𝘆𝗼𝘂𝗿 𝗰𝗵𝗮𝘁 𝗳𝗶𝗿𝘀𝘁.", "PLAYER")
                 )
                 return await app.leave_chat(message.chat.id)
         if await is_commanddelete_on(message.chat.id):

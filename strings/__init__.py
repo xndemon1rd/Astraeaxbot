@@ -57,3 +57,12 @@ for filename in os.listdir(r"./strings/langs/"):
             "There is some issue with the language file inside bot. Please report it to Team Aqua at @ASTRIXBOTSUPPORT on Telegram"
         )
         sys.exit()
+
+
+# Rich-text look (✦ header, ◈ lines) for message strings.  RICH_TEXT=False
+# in the environment turns it off.
+from strings import rich as _rich  # noqa: E402
+
+if _rich.enabled():
+    for _lang in languages.values():
+        _rich.apply(_lang)

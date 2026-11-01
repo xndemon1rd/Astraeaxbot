@@ -134,3 +134,15 @@ HELP_5 = """🛃**<u>𝗛𝗘𝗥𝗢𝗞𝗨:</u>**
 **𝗘𝘅𝗮𝗺𝗽𝗹𝗲:** `/broadcast -user -assistant -pin Hello Testing`
 
 """
+
+
+# Rich-text look (see strings/rich.py); RICH_TEXT=False in the environment
+# keeps the original pages.
+from strings import rich as _rich  # noqa: E402
+
+HELP_1 = _rich.frame_help(HELP_1, "ADMIN COMMANDS")
+HELP_2 = _rich.frame_help(HELP_2, "PLAY COMMANDS")
+HELP_3 = _rich.frame_help(HELP_3, "BOT COMMANDS")
+HELP_4 = _rich.frame_help(HELP_4, "EXTRA COMMANDS")
+HELP_5 = _rich.frame_help(HELP_5, "SUDO COMMANDS")
+

@@ -18,6 +18,7 @@ from Astraea import app
 
 from ..utils.formatters import (convert_bytes, get_readable_time,
                                 seconds_to_min)
+from strings.rich import say as _say
 
 downloader = {}
 
@@ -169,7 +170,7 @@ class TeleAPI:
                     progress=progress,
                 )
                 await mystic.edit_text(
-                    "𝗦𝘂𝗰𝗰𝗲𝘀𝘀𝗳𝘂𝗹𝗹𝘆 𝗗𝗼𝘄𝗻𝗹𝗼𝗮𝗱𝗲𝗱.. 𝗣𝗿𝗼𝗰𝗲𝘀𝘀𝗶𝗻𝗴 𝗳𝗶𝗹𝗲 𝗻𝗼𝘄"
+                    _say("𝗦𝘂𝗰𝗰𝗲𝘀𝘀𝗳𝘂𝗹𝗹𝘆 𝗗𝗼𝘄𝗻𝗹𝗼𝗮𝗱𝗲𝗱.. 𝗣𝗿𝗼𝗰𝗲𝘀𝘀𝗶𝗻𝗴 𝗳𝗶𝗹𝗲 𝗻𝗼𝘄", "TELEGRAM")
                 )
                 downloader.pop(message.message_id)
             except:

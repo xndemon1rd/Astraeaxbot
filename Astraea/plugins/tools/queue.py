@@ -30,8 +30,8 @@ basic = {}
 
 
 def get_image(videoid):
-    if os.path.isfile(f"cache/{videoid}.png"):
-        return f"cache/{videoid}.png"
+    if os.path.isfile(f"cache/{videoid}_card.png"):
+        return f"cache/{videoid}_card.png"
     else:
         return config.YOUTUBE_IMG_URL
 

@@ -14,6 +14,7 @@ from Astraea.utils.database import (blacklist_chat,
                                        blacklisted_chats,
                                        whitelist_chat)
 from Astraea.utils.decorators.language import language
+from strings.rich import say as _say
 
 # Commands
 
@@ -34,7 +35,7 @@ async def blacklist_chat_func(client, message: Message, _):
     if blacklisted:
         await message.reply_text(_["black_3"])
     else:
-        await message.reply_text("𝗦𝗼𝗺𝗲𝘁𝗵𝗶𝗻𝗴 𝘄𝗿𝗼𝗻𝗴 𝗵𝗮𝗽𝗽𝗲𝗻𝗲𝗱.")
+        await message.reply_text(_say("𝗦𝗼𝗺𝗲𝘁𝗵𝗶𝗻𝗴 𝘄𝗿𝗼𝗻𝗴 𝗵𝗮𝗽𝗽𝗲𝗻𝗲𝗱.", "BLACKLIST"))
     try:
         await app.leave_chat(chat_id)
     except:
@@ -52,7 +53,7 @@ async def white_funciton(client, message: Message, _):
     whitelisted = await whitelist_chat(chat_id)
     if whitelisted:
         return await message.reply_text(_["black_6"])
-    await message.reply_text("𝗦𝗼𝗺𝗲𝘁𝗵𝗶𝗻𝗴 𝘄𝗿𝗼𝗻𝗴 𝗵𝗮𝗽𝗽𝗲𝗻𝗲𝗱.")
+    await message.reply_text(_say("𝗦𝗼𝗺𝗲𝘁𝗵𝗶𝗻𝗴 𝘄𝗿𝗼𝗻𝗴 𝗵𝗮𝗽𝗽𝗲𝗻𝗲𝗱.", "BLACKLIST"))
 
 
 @app.on_message(

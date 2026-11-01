@@ -11,6 +11,7 @@ from Astraea import app
 from Astraea.utils import autoplay
 from Astraea.utils.card import refresh_card
 from Astraea.utils.decorators import AdminRightsCheck
+from strings.rich import say as _say
 
 
 # /autoplay            -> toggle (this is what the play card's [ /autoplay ] does)
@@ -31,12 +32,12 @@ async def autoplay_cmd(cli, message: Message, _, chat_id):
     elif arg == "":
         state = not await autoplay.is_enabled(chat_id)
     else:
-        return await message.reply_text("𝗨𝘀𝗮𝗴𝗲: /autoplay [on|off]")
+        return await message.reply_text(_say("𝗨𝘀𝗮𝗴𝗲: /autoplay [on|off]", "AUTOPLAY"))
     await autoplay.set_enabled(chat_id, state)
     await refresh_card(chat_id)
     by = message.from_user.first_name
     if state:
         return await message.reply_text(
-            f"✅ 𝗔𝘂𝘁𝗼𝗽𝗹𝗮𝘆 𝗢𝗡 𝗯𝘆 {by}\n𝗥𝗮𝗻𝗱𝗼𝗺 𝘀𝗼𝗻𝗴𝘀 𝘄𝗶𝗹𝗹 𝗽𝗹𝗮𝘆 𝘄𝗵𝗲𝗻 𝘁𝗵𝗲 𝗾𝘂𝗲𝘂𝗲 𝗲𝗻𝗱𝘀."
+            _say(f"✅ 𝗔𝘂𝘁𝗼𝗽𝗹𝗮𝘆 𝗢𝗡 𝗯𝘆 {by}\n𝗥𝗮𝗻𝗱𝗼𝗺 𝘀𝗼𝗻𝗴𝘀 𝘄𝗶𝗹𝗹 𝗽𝗹𝗮𝘆 𝘄𝗵𝗲𝗻 𝘁𝗵𝗲 𝗾𝘂𝗲𝘂𝗲 𝗲𝗻𝗱𝘀.", "AUTOPLAY")
         )
-    return await message.reply_text(f"⛔ 𝗔𝘂𝘁𝗼𝗽𝗹𝗮𝘆 𝗢𝗙𝗙 𝗯𝘆 {by}")
+    return await message.reply_text(_say(f"⛔ 𝗔𝘂𝘁𝗼𝗽𝗹𝗮𝘆 𝗢𝗙𝗙 𝗯𝘆 {by}", "AUTOPLAY"))

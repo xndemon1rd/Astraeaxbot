@@ -5,16 +5,13 @@
 
 import asyncio
 import os
-import re
-import textwrap
 
-import aiofiles
 import aiohttp
-from PIL import (Image, ImageDraw, ImageEnhance, ImageFilter,
-                 ImageFont, ImageOps)
+from Astraea.utils.playercard import (clean_artist, parse_duration,
+                                      render_card)
 from Astraea.utils.ytsearch import VideosSearch
 
-from config import MUSIC_BOT_NAME, YOUTUBE_IMG_URL
+from config import YOUTUBE_IMG_URL
 
 
 def changeImageSize(maxWidth, maxHeight, image):
@@ -26,121 +23,49 @@ def changeImageSize(maxWidth, maxHeight, image):
     return newImage
 
 
-async def gen_thumb(videoid):
-    if os.path.isfile(f"cache/{videoid}.png"):
-        return f"cache/{videoid}.png"
+def card_path(videoid):
+    return f"cache/{videoid}_card.png"
 
-    url = f"https://www.youtube.com/watch?v={videoid}"
+
+async def _download(url):
     try:
-        results = VideosSearch(url, limit=1)
-        for result in (await results.next())["result"]:
-            try:
-                title = result["title"]
-                title = re.sub(r"\W+", " ", title)
-                title = title.title()
-            except:
-                title = "Unsupported Title"
-            try:
-                duration = result["duration"]
-            except:
-                duration = "Unknown Mins"
-            thumbnail = result["thumbnails"][0]["url"].split("?")[0]
-            try:
-                views = result["viewCount"]["short"]
-            except:
-                views = "Unknown Views"
-            try:
-                channel = result["channel"]["name"]
-            except:
-                channel = "Unknown Channel"
-
-        async with aiohttp.ClientSession() as session:
-            async with session.get(thumbnail) as resp:
+        timeout = aiohttp.ClientTimeout(total=10)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.get(url) as resp:
                 if resp.status == 200:
-                    f = await aiofiles.open(
-                        f"cache/thumb{videoid}.png", mode="wb"
-                    )
-                    await f.write(await resp.read())
-                    await f.close()
+                    return await resp.read()
+    except Exception:
+        pass
+    return None
+
+
+async def gen_thumb(videoid):
+    """Player card image for a YouTube track: its title, its artist (channel),
+    its thumbnail in the small square, and the duration.  Cached per track."""
+    path = card_path(videoid)
+    if os.path.isfile(path):
+        return path
+    try:
+        url = f"https://www.youtube.com/watch?v={videoid}"
+        data = await VideosSearch(url, limit=1).next()
+        result = data["result"][0]
+        title = result.get("title") or "Unknown title"
+        artist = clean_artist((result.get("channel") or {}).get("name"))
+        duration = parse_duration(result.get("duration"))
+        art = None
+        thumbs = result.get("thumbnails") or []
+        if thumbs:
+            art = await _download(thumbs[0]["url"].split("?")[0])
 
         def _build():
-            youtube = Image.open(f"cache/thumb{videoid}.png")
-            image1 = changeImageSize(1280, 720, youtube)
-            image2 = image1.convert("RGBA")
-            background = image2.filter(filter=ImageFilter.BoxBlur(30))
-            enhancer = ImageEnhance.Brightness(background)
-            background = enhancer.enhance(0.6)
-            Xcenter = youtube.width / 2
-            Ycenter = youtube.height / 2
-            x1 = Xcenter - 250
-            y1 = Ycenter - 250
-            x2 = Xcenter + 250
-            y2 = Ycenter + 250
-            logo = youtube.crop((x1, y1, x2, y2))
-            logo.thumbnail((520, 520), Image.ANTIALIAS)
-            logo = ImageOps.expand(logo, border=15, fill="white")
-            background.paste(logo, (50, 100))
-            draw = ImageDraw.Draw(background)
-            font = ImageFont.truetype("assets/Inter-SemiBold.otf", 38)
-            font2 = ImageFont.truetype("assets/Inter-ExtraBold.otf", 66)
-            arial = ImageFont.truetype("assets/Inter-Medium.otf", 28)
-            name_font = ImageFont.truetype("assets/Inter-Bold.otf", 30)
-            para = textwrap.wrap(title, width=32)
-            j = 0
-            draw.text(
-                (5, 5), f"{MUSIC_BOT_NAME}", fill="white", font=name_font
-            )
-            draw.text(
-                (600, 150),
-                "NOW PLAYING",
-                fill="white",
-                font=font2,
-            )
-            for line in para:
-                if j == 1:
-                    j += 1
-                    draw.text(
-                        (600, 340),
-                        f"{line}",
-                        fill="white",
-                        font=font,
-                    )
-                if j == 0:
-                    j += 1
-                    draw.text(
-                        (600, 280),
-                        f"{line}",
-                        fill="white",
-                        font=font,
-                    )
+            os.makedirs("cache", exist_ok=True)
+            png = render_card(title, artist, art, duration, 0)
+            tmp = path + ".tmp"
+            with open(tmp, "wb") as fh:
+                fh.write(png)
+            os.replace(tmp, path)
+            return path
 
-            draw.text(
-                (600, 450),
-                f"Views : {views[:23]}",
-                (255, 255, 255),
-                font=arial,
-            )
-            draw.text(
-                (600, 500),
-                f"Duration : {duration[:23]} Mins",
-                (255, 255, 255),
-                font=arial,
-            )
-            draw.text(
-                (600, 550),
-                f"Channel : {channel}",
-                (255, 255, 255),
-                font=arial,
-            )
-            try:
-                os.remove(f"cache/thumb{videoid}.png")
-            except:
-                pass
-            background.save(f"cache/{videoid}.png")
-            return f"cache/{videoid}.png"
-
-        return await asyncio.get_running_loop().run_in_executor(
-            None, _build
-        )
+        return await asyncio.get_running_loop().run_in_executor(None, _build)
     except Exception:
         return YOUTUBE_IMG_URL

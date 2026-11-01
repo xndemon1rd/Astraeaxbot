@@ -13,6 +13,7 @@ from Astraea import app
 from Astraea.misc import SUDOERS
 from Astraea.utils.database.memorydatabase import get_video_limit
 from Astraea.utils.formatters import convert_bytes
+from strings.rich import say as _say
 
 VARS_COMMAND = get_command("VARS_COMMAND")
 
@@ -20,7 +21,7 @@ VARS_COMMAND = get_command("VARS_COMMAND")
 @app.on_message(filters.command(VARS_COMMAND) & SUDOERS)
 async def varsFunc(client, message):
     mystic = await message.reply_text(
-        "𝗣𝗹𝗲𝗮𝘀𝗲 𝘄𝗮𝗶𝘁.. 𝗚𝗲𝘁𝘁𝗶𝗻𝗴 𝘆𝗼𝘂𝗿 𝗰𝗼𝗻𝗳𝗶𝗴"
+        _say("𝗣𝗹𝗲𝗮𝘀𝗲 𝘄𝗮𝗶𝘁.. 𝗚𝗲𝘁𝘁𝗶𝗻𝗴 𝘆𝗼𝘂𝗿 𝗰𝗼𝗻𝗳𝗶𝗴", "SUDO")
     )
     v_limit = await get_video_limit()
     bot_name = config.MUSIC_BOT_NAME
