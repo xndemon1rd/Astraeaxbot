@@ -80,3 +80,36 @@ class Helpers(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LiquidBackground(unittest.TestCase):
+    def test_uses_the_liquid_glass_asset(self):
+        import os
+        self.assertTrue(os.path.isfile("assets/player_card_bg.png"))
+        self.assertIsNotNone(pc._asset_background())
+        self.assertEqual(Image.open("assets/player_card_bg.png").size, (pc.W, pc.H))
+
+    def test_the_glass_is_the_same_for_every_song(self):
+        a = open_png(pc.render_card("Song A", "Artist A", art((200, 60, 40)), 100, 0))
+        b = open_png(pc.render_card("Song B", "Artist B", art((30, 90, 200)), 100, 0))
+        # bottom strip (control ring, icons) holds no per-song details
+        strip = (0, 470, pc.W, pc.H)
+        self.assertEqual(a.crop(strip).tobytes(), b.crop(strip).tobytes())
+        # the top-left (artwork, title) differs
+        self.assertNotEqual(a.crop((0, 40, 700, 260)).tobytes(), b.crop((0, 40, 700, 260)).tobytes())
+
+    def test_falls_back_without_the_asset(self):
+        saved = dict(pc._bg_cache)
+        pc._bg_cache["bg"] = None
+        try:
+            self.assertEqual(open_png(pc.render_card("S", "A", art(), 60, 5)).size, (pc.W, pc.H))
+        finally:
+            pc._bg_cache.clear()
+            pc._bg_cache.update(saved)
+
+
+class CacheNames(unittest.TestCase):
+    def test_cache_file_is_versioned_so_old_designs_are_never_reused(self):
+        path = pc.card_path("dQw4w9WgXcQ")
+        self.assertIn(pc.CARD_VERSION, path)
+        self.assertNotEqual(path, "cache/dQw4w9WgXcQ_card.png")

@@ -12,6 +12,7 @@ from pyrogram.errors import FloodWait
 from pyrogram.types import CallbackQuery, InputMediaPhoto, Message
 
 import config
+from Astraea.utils.playercard import card_path
 from config import BANNED_USERS
 from strings import get_command
 from Astraea import app
@@ -30,8 +31,9 @@ basic = {}
 
 
 def get_image(videoid):
-    if os.path.isfile(f"cache/{videoid}_card.png"):
-        return f"cache/{videoid}_card.png"
+    path = card_path(videoid)
+    if os.path.isfile(path):
+        return path
     else:
         return config.YOUTUBE_IMG_URL
 

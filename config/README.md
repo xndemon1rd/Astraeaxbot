@@ -94,6 +94,7 @@ Config vars are basically the variables which configure or modify bot to functio
 - You can generate telegaph links from [@AstraeaTelegraphBot](http://t.me/AstraeaTelegraphBot) and use it here.
 
 1. `START_IMG_URL` : Image which comes on /start command in private messages of bot.
+   `START_VIDEO_URL` : Video (direct mp4 link, max 20 MB) sent with the /start message in private chats; falls back to the image if Telegram cannot fetch it. Set to `off` to disable.
 2. `PING_IMG_URL` : Image which comes on /ping command of bot.
 3. `PLAYLIST_IMG_URL` : Image which comes on /play command of bot. 
 4. `GLOBAL_IMG_URL` : Image which comes on /stats command of bot. 

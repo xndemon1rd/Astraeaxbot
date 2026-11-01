@@ -7,8 +7,8 @@ import asyncio
 import os
 
 import aiohttp
-from Astraea.utils.playercard import (clean_artist, parse_duration,
-                                      render_card)
+from Astraea.utils.playercard import (card_path, clean_artist,
+                                      parse_duration, render_card)
 from Astraea.utils.ytsearch import VideosSearch
 
 from config import YOUTUBE_IMG_URL
@@ -23,8 +23,17 @@ def changeImageSize(maxWidth, maxHeight, image):
     return newImage
 
 
-def card_path(videoid):
-    return f"cache/{videoid}_card.png"
+def _purge_old_cards():
+    """Cards from earlier designs (``<id>_card.png``) must not be reused."""
+    try:
+        for name in os.listdir("cache"):
+            if name.endswith("_card.png"):
+                os.remove(os.path.join("cache", name))
+    except OSError:
+        pass
+
+
+_purge_old_cards()
 
 
 async def _download(url):

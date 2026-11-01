@@ -148,6 +148,7 @@ async def send_home(chat_id, user_id, first_name, reply_to=None):
         rows,
         photo=config.START_IMG_URL or None,
         reply_to=reply_to,
+        video=getattr(config, "START_VIDEO_URL", None),
     )
 
 

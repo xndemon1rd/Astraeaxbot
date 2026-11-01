@@ -113,5 +113,6 @@ def frame_help(text: str, section: str) -> str:
         elif line.startswith("/"):
             line = f"{LINE_GLYPH} {line}"
         lines.append(line)
-    header = f"{HEAD_GLYPH} **{bold(BRAND + ' \u2022 ' + section)}** {HEAD_GLYPH}"
+    title = bold(f"{BRAND} \u2022 {section}")
+    header = f"{HEAD_GLYPH} **{title}** {HEAD_GLYPH}"
     return header + "\n\n" + "\n".join(lines)

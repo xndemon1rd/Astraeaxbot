@@ -75,7 +75,7 @@ SUPPORT_CHANNEL = getenv(
 ) or "https://t.me/AstrixVeyra"  # Example:- https://t.me/TheAstraea
 SUPPORT_GROUP = getenv(
     "SUPPORT_GROUP", ""
-) or "https://t.me/ASTRIXBOTSUPPORT"  # Example:- https://t.me/ASTRIXBOTSUPPORT
+) or "https://t.me/+ulDZVDjgyMBlMjQ1"  # Example:- https://t.me/+ulDZVDjgyMBlMjQ1
 
 # Set it in True if you want to leave your assistant after a certain amount of time. [Set time via AUTO_LEAVE_ASSISTANT_TIME]
 AUTO_LEAVING_ASSISTANT = getenv("AUTO_LEAVING_ASSISTANT", None)
@@ -177,6 +177,14 @@ autoclean = []
 DEVELOPER_NAME = getenv("DEVELOPER_NAME", "") or "Team Aqua"
 DEVELOPER_LINK = getenv("DEVELOPER_LINK", "") or SUPPORT_CHANNEL
 START_IMG_URL = getenv("START_IMG_URL", None)
+# Video shown on /start in private messages (Telegram fetches it, max 20 MB).
+# Set START_VIDEO_URL=off to use only the image.
+_start_video = (getenv("START_VIDEO_URL", "") or "").strip()
+START_VIDEO_URL = (
+    None
+    if _start_video.lower() in ("off", "none", "false", "no", "0")
+    else _start_video or "https://files.catbox.moe/0tfrxw.mp4"
+)
 HELP_IMG_URL = getenv("HELP_IMG_URL", None)  # falls back to START_IMG_URL
 
 PING_IMG_URL = getenv(

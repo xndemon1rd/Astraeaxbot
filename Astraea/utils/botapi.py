@@ -270,12 +270,26 @@ async def delete_pressed(callback_query):
     )
 
 
-async def deliver(chat_id, text, rows, photo=None, reply_to=None):
+async def _post_json(url, payload, timeout):
+    client_timeout = aiohttp.ClientTimeout(total=timeout)
+    async with aiohttp.ClientSession(timeout=client_timeout) as session:
+        async with session.post(url, json=payload) as resp:
+            return await resp.json()
+
+
+async def deliver(chat_id, text, rows, photo=None, reply_to=None, video=None):
     """Send a coloured-button message; degrade gracefully if it fails.
 
-    Order: rich message -> photo+caption (Bot API) -> text (Bot API) ->
-    pyrogram plain.
+    Order: video+caption (when ``video`` is given) -> rich message ->
+    photo+caption (Bot API) -> text (Bot API) -> pyrogram plain.
     """
+    if video:
+        from Astraea.utils.videocard import send_video_card
+
+        if await send_video_card(
+            _post_json, config.BOT_TOKEN, chat_id, text, rows, video, reply_to
+        ):
+            return True
     if await send_rich(
         chat_id, text, rows, photo=photo, reply_to_message_id=reply_to
     ):

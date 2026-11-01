@@ -74,7 +74,7 @@
       },
       "SUPPORT_GROUP": {
         "description": "Your support group link.",
-        "value": "https://t.me/ASTRIXBOTSUPPORT",
+        "value": "https://t.me/+ulDZVDjgyMBlMjQ1",
         "required": false
       },
       "UPSTREAM_BRANCH": {

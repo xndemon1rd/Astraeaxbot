@@ -18,22 +18,50 @@ from PIL import (Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter,
 
 _LANCZOS = getattr(Image, "Resampling", Image).LANCZOS
 
-W, H = 1080, 660          # final size
+W, H = 1080, 656          # final size (2x the reference image)
 SS = 2                    # supersampling factor
 MARGIN = 26               # card inset inside the image
 RADIUS = 60               # card corner radius
 
 _FONT_DIR = "assets"
 WHITE = (255, 255, 255)
+CARD_VERSION = "g2"          # bump when the look changes: invalidates cached cards
+_BG_FILE = "player_card_bg.png"   # the liquid-glass image, per-song parts removed
+_bg_cache = {}
+
+
+def _asset_dirs():
+    return (_FONT_DIR, os.path.join(os.path.dirname(__file__), "..", "..", "assets"))
+
+
+def _asset_background():
+    """The liquid-glass card background at SS scale (RGBA), or None."""
+    if "bg" not in _bg_cache:
+        bg = None
+        for folder in _asset_dirs():
+            path = os.path.join(folder, _BG_FILE)
+            if os.path.isfile(path):
+                try:
+                    img = Image.open(path).convert("RGBA")
+                    bg = img.resize((W * SS, H * SS), _LANCZOS)
+                    break
+                except Exception:
+                    bg = None
+        _bg_cache["bg"] = bg
+    return _bg_cache["bg"]
 
 
 def _font(name: str, size: int):
-    for folder in (_FONT_DIR, os.path.join(os.path.dirname(__file__), "..", "..", "assets")):
+    for folder in _asset_dirs():
         try:
             return ImageFont.truetype(os.path.join(folder, name), size * SS)
         except OSError:
             continue
     return ImageFont.load_default()
+
+
+def card_path(videoid) -> str:
+    return f"cache/{videoid}_card_{CARD_VERSION}.png"
 
 
 def fmt_time(seconds) -> str:
@@ -166,6 +194,10 @@ def render_card(title, artist, art_bytes=None, duration=0, elapsed=0) -> bytes:
         art = None
 
     size = (W * SS, H * SS)
+    base = _asset_background()
+    if base is not None:
+        return _render_on_asset(base, title, artist, art, duration, elapsed)
+
     bg = _backdrop(art)
     # outer frame: darker, blurred copy so the card edge reads as glass
     outer = ImageEnhance.Brightness(bg).enhance(0.45)
@@ -243,6 +275,91 @@ def render_card(title, artist, art_bytes=None, duration=0, elapsed=0) -> bytes:
     _icon_skip(d, ccx + 245, ccy, +1)
 
     canvas = Image.alpha_composite(canvas, layer)
+    out = canvas.convert("RGB").resize((W, H), _LANCZOS)
+    buf = io.BytesIO()
+    out.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
+def _shadowed_text(canvas, xy, text, font, fill, anchor="ls", blur=7, alpha=120):
+    """Text with a soft dark halo so it stays readable on bright glass."""
+    halo = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    ImageDraw.Draw(halo).text(xy, text, font=font, fill=(0, 0, 0, alpha), anchor=anchor)
+    canvas = Image.alpha_composite(canvas, halo.filter(ImageFilter.GaussianBlur(blur * SS / 2)))
+    layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    ImageDraw.Draw(layer).text(xy, text, font=font, fill=fill, anchor=anchor)
+    return Image.alpha_composite(canvas, layer)
+
+
+def _render_on_asset(base, title, artist, art, duration, elapsed):
+    """Draw this song's details on the liquid-glass background.
+
+    The background already holds everything that never changes (glass, waveform
+    icon, control ring, pause / rewind / forward).  Positions are the ones of
+    the reference image, doubled.
+    """
+    canvas = base.copy()
+    probe = ImageDraw.Draw(Image.new("RGBA", (4, 4)))
+
+    # artwork: rounded square with a soft shadow
+    ax, ay, asz = 43, 74, 158
+    shadow = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).rounded_rectangle(
+        [ax * SS, (ay + 8) * SS, (ax + asz) * SS, (ay + asz + 8) * SS],
+        radius=20 * SS, fill=(0, 0, 0, 110))
+    canvas = Image.alpha_composite(canvas, shadow.filter(ImageFilter.GaussianBlur(9 * SS)))
+    if art is not None:
+        square = _cover(art.convert("RGB"), (asz * SS, asz * SS)).convert("RGBA")
+    else:
+        square = Image.new("RGBA", (asz * SS, asz * SS), (58, 62, 78, 255))
+        ImageDraw.Draw(square).ellipse(
+            [asz * SS * 0.3, asz * SS * 0.25, asz * SS * 0.7, asz * SS * 0.65],
+            fill=(255, 255, 255, 110))
+    mask = Image.new("L", square.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, *square.size], radius=20 * SS, fill=255)
+    layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    layer.paste(square, (ax * SS, ay * SS), mask)
+    canvas = Image.alpha_composite(canvas, layer)
+
+    # title and artist
+    f_title, f_artist = _font("Inter-SemiBold.otf", 52), _font("Inter-Medium.otf", 52)
+    tx, max_w = 227, (936 - 227) * SS
+    canvas = _shadowed_text(canvas, (tx * SS, 134 * SS), _fit(probe, title, f_title, max_w),
+                            f_title, (255, 255, 255, 245), alpha=60)
+    canvas = _shadowed_text(canvas, (tx * SS, 219 * SS), _fit(probe, artist, f_artist, max_w),
+                            f_artist, (255, 255, 255, 200), alpha=60)
+
+    # progress: times left/right, track in between, knob
+    total = max(0, int(duration or 0))
+    done = min(max(0, int(elapsed or 0)), total) if total else 0
+    f_time = _font("Inter-Medium.otf", 36)
+    left, right = fmt_time(done), (fmt_time(total) if total else "--:--")
+    lw, rw = _width(probe, left, f_time), _width(probe, right, f_time)
+    base_y = 377
+    canvas = _shadowed_text(canvas, (72 * SS, base_y * SS), left, f_time,
+                            (255, 255, 255, 220), blur=5, alpha=50)
+    canvas = _shadowed_text(canvas, (1002 * SS - rw, base_y * SS), right, f_time,
+                            (255, 255, 255, 220), blur=5, alpha=50)
+    x0 = max(184, 72 + lw / SS + 26)
+    x1 = min(896, 1002 - rw / SS - 26)
+    cy = 362
+    layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    d.rounded_rectangle([x0 * SS, (cy - 5) * SS, x1 * SS, (cy + 5) * SS],
+                        radius=5 * SS, fill=(255, 255, 255, 80))
+    frac = (done / total) if total else 0
+    # the knob travels between the labels without ever touching them
+    kx = (x0 + 12) + ((x1 - 12) - (x0 + 12)) * frac
+    if frac:
+        d.rounded_rectangle([x0 * SS, (cy - 5) * SS, kx * SS, (cy + 5) * SS],
+                            radius=5 * SS, fill=(255, 255, 255, 240))
+    r = 25
+    d.ellipse([(kx - r) * SS, (cy - r) * SS, (kx + r) * SS, (cy + r) * SS],
+              fill=(52, 52, 55, 235), outline=(255, 255, 255, 150), width=2 * SS)
+    d.arc([(kx - r + 5) * SS, (cy - r + 5) * SS, (kx + r - 5) * SS, (cy + r - 5) * SS],
+          start=200, end=300, fill=(255, 255, 255, 70), width=2 * SS)
+    canvas = Image.alpha_composite(canvas, layer)
+
     out = canvas.convert("RGB").resize((W, H), _LANCZOS)
     buf = io.BytesIO()
     out.save(buf, "PNG", optimize=True)
