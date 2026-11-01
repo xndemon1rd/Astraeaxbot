@@ -6,8 +6,10 @@
 from pyrogram import filters
 from pyrogram.types import Message
 
-from config import BANNED_USERS
+from config import BANNED_USERS, adminlist
 from Astraea import app
+from Astraea.misc import SUDOERS
+from Astraea.utils.database import is_nonadmin_chat
 from Astraea.utils import autoplay
 from Astraea.utils.card import refresh_card
 from Astraea.utils.decorators import AdminRightsCheck
@@ -41,3 +43,18 @@ async def autoplay_cmd(cli, message: Message, _, chat_id):
             _say(f"✅ 𝗔𝘂𝘁𝗼𝗽𝗹𝗮𝘆 𝗢𝗡 𝗯𝘆 {by}\n𝗥𝗮𝗻𝗱𝗼𝗺 𝘀𝗼𝗻𝗴𝘀 𝘄𝗶𝗹𝗹 𝗽𝗹𝗮𝘆 𝘄𝗵𝗲𝗻 𝘁𝗵𝗲 𝗾𝘂𝗲𝘂𝗲 𝗲𝗻𝗱𝘀.", "AUTOPLAY")
         )
     return await message.reply_text(_say(f"⛔ 𝗔𝘂𝘁𝗼𝗽𝗹𝗮𝘆 𝗢𝗙𝗙 𝗯𝘆 {by}", "AUTOPLAY"))
+
+
+# the [ AUTOPLAY | ON/OFF ] button of the play card
+@app.on_callback_query(filters.regex("^AutoplayToggle") & ~BANNED_USERS)
+async def autoplay_button(client, cq):
+    chat_id = int(cq.data.split()[1])
+    user = cq.from_user.id
+    here = cq.message.chat.id
+    if not await is_nonadmin_chat(here) and user not in SUDOERS:
+        if user not in (adminlist.get(here) or []):
+            return await cq.answer("Only admins can use this.", show_alert=True)
+    state = not await autoplay.is_enabled(chat_id)
+    await autoplay.set_enabled(chat_id, state)
+    await cq.answer("Autoplay ON" if state else "Autoplay OFF")
+    await refresh_card(chat_id)

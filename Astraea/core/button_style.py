@@ -20,6 +20,7 @@ import re
 PRIMARY = "primary"
 DANGER = "danger"
 SUCCESS = "success"
+DEFAULT = "default"  # Telegram's plain grey button (no colour at all)
 
 # ── callback_data rules ───────────────────────────────────────────────────────
 # The first word of callback_data (text before the first space, "|" or ":")
@@ -69,7 +70,11 @@ def _first_word(data) -> str:
 
 
 def resolve(text=None, callback_data=None, url=None, style=None):
-    """Return "primary" (blue) or "danger" (red); never None, never green."""
+    """Return "primary" (blue) or "danger" (red), never green.
+
+    Only style="default" gives None: a plain grey button."""
+    if style == DEFAULT:
+        return None
     if style == DANGER:
         return DANGER
     if style in (PRIMARY, SUCCESS):

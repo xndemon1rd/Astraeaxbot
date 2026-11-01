@@ -3,9 +3,9 @@
 #
 # This file is proprietary. See the LICENSE file in the project root.
 
-"""Text-only "now playing" card.  Every control is a tappable /command inside the text
-(no inline keyboard).  The caption is always built from the track at the head of the
-chat's queue, so every place that sends the card stays in sync.
+"""Now playing card caption: a TITLE / DURATION / BY table.  The controls are the
+inline buttons of ``inline.play.card_markup``.  The caption is always built from the
+track at the head of the chat's queue, so every place that sends the card stays in sync.
 """
 
 import asyncio
@@ -45,35 +45,49 @@ def _player(entry: dict) -> str:
     return name
 
 
-def render(entry: dict, artist: str, autoplay_on: bool) -> str:
-    state = "ON" if autoplay_on else "OFF"
-    return (
-        "🎮 <b>𝗡𝗢𝗪 𝗣𝗟𝗔𝗬𝗜𝗡𝗚</b>\n\n"
-        f"<b>𝗡𝗮𝗺𝗲:</b> {html.escape(str(entry.get('title') or 'Unknown'))}\n"
-        f"<b>𝗗𝘂𝗿𝗮𝘁𝗶𝗼𝗻:</b> {html.escape(str(entry.get('dur') or 'Unknown'))}\n"
-        f"<b>𝗔𝗿𝘁𝗶𝘀𝘁:</b> {html.escape(str(artist))}\n"
-        f"<b>𝗣𝗟𝗔𝗬𝗘𝗥:</b> {_player(entry)}\n\n"
-        "[ /pause ] • [ /resume ] • [ /skip ]\n"
-        "• [ /stop ] • [ /loop ] • [ /queue ]\n"
-        f"[ /close ]  [ /autoplay ] ➜ <b>{state}</b>"
-    )
+def _cut(text, width):
+    text = " ".join(str(text or "Unknown").split())
+    return text if len(text) <= width else text[: width - 1].rstrip() + "…"
+
+
+def render(entry: dict, artist: str = "", autoplay_on: bool = False) -> str:
+    """TITLE / DURATION / BY as a bordered table (monospace, so it lines up)."""
+    w = 24
+    rows = [
+        ("TITLE", _cut(entry.get("title"), w)),
+        ("DURATION", _cut(entry.get("dur"), w)),
+        ("BY", _cut(entry.get("by"), w)),
+    ]
+    line = lambda l, m, r: f"{l}{'─' * 10}{m}{'─' * (w + 2)}{r}"
+    out = [line("┌", "┬", "┐")]
+    for i, (k, v) in enumerate(rows):
+        if i:
+            out.append(line("├", "┼", "┤"))
+        out.append(f"│ {k:<8} │ {v:<{w}} │")
+    out.append(line("└", "┴", "┘"))
+    return "<pre>" + html.escape("\n".join(out)) + "</pre>"
 
 
 async def card_caption(_, chat_id: int) -> str:
     """Caption for the track that is playing now (``db[chat_id][0]``)."""
     entry = db[chat_id][0]
-    return render(entry, await artist_of(entry), await autoplay.is_enabled(chat_id))
+    await autoplay.is_enabled(chat_id)  # load the state the buttons show
+    return render(entry)
 
 
 async def refresh_card(chat_id: int) -> None:
-    """Redraw the caption of the live card (e.g. after Autoplay is switched)."""
+    """Redraw the live card (e.g. after Autoplay is switched)."""
     try:
+        from pyrogram.types import InlineKeyboardMarkup
+
+        from Astraea.utils.inline.play import card_markup
+
         entry = db[chat_id][0]
         card = entry.get("mystic")
         if card is None:
             return
         await card.edit_caption(
-            render(entry, await artist_of(entry), await autoplay.is_enabled(chat_id))
+            render(entry), reply_markup=InlineKeyboardMarkup(card_markup(chat_id))
         )
     except Exception:
         pass

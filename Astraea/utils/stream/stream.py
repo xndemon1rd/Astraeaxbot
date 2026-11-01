@@ -122,6 +122,7 @@ async def stream(
                     original_chat_id,
                     photo=img,
                     caption=await card_caption(_, chat_id),
+                    reply_markup=InlineKeyboardMarkup(button),
                 )
                 db[chat_id][0]["mystic"] = run
                 db[chat_id][0]["markup"] = "stream"
@@ -218,6 +219,7 @@ async def stream(
                 original_chat_id,
                 photo=img,
                 caption=await card_caption(_, chat_id),
+                reply_markup=InlineKeyboardMarkup(button),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "stream"
@@ -267,6 +269,7 @@ async def stream(
                 original_chat_id,
                 photo=config.SOUNCLOUD_IMG_URL,
                 caption=await card_caption(_, chat_id),
+                reply_markup=InlineKeyboardMarkup(button),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "tg"
@@ -322,6 +325,7 @@ async def stream(
                 if video
                 else config.TELEGRAM_AUDIO_URL,
                 caption=await card_caption(_, chat_id),
+                reply_markup=InlineKeyboardMarkup(button),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "tg"
@@ -377,6 +381,7 @@ async def stream(
                 original_chat_id,
                 photo=img,
                 caption=await card_caption(_, chat_id),
+                reply_markup=InlineKeyboardMarkup(button),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "tg"
@@ -426,6 +431,7 @@ async def stream(
                 original_chat_id,
                 photo=config.STREAM_IMG_URL,
                 caption=await card_caption(_, chat_id),
+                reply_markup=InlineKeyboardMarkup(button),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "tg"

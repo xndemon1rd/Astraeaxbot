@@ -67,6 +67,11 @@ async def is_enabled(chat_id: int) -> bool:
     return _enabled[chat_id]
 
 
+def is_on(chat_id: int) -> bool:
+    """Autoplay state from memory (for building buttons without awaiting)."""
+    return _enabled.get(int(chat_id), False)
+
+
 async def set_enabled(chat_id: int, enabled: bool) -> None:
     chat_id = int(chat_id)
     _enabled[chat_id] = bool(enabled)

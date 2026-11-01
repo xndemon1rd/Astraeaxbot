@@ -50,7 +50,7 @@ def _footer(left_text, left_cb, right_text, right_cb):
 
 def help_menu_rows():
     buttons = [
-        botapi.callback_button(label, f"help_callback {key}")
+        botapi.callback_button(label, f"help_callback {key}", botapi.GRAY)
         for label, key in CATEGORIES
     ]
     rows = [buttons[i : i + 3] for i in range(0, len(buttons), 3)]
@@ -93,9 +93,10 @@ async def send_help_page(chat_id, text):
 def link_rows(dm=False):
     """Start-message buttons, inside the bubble:
 
-        [ ⌜ kidnap me ⌟ ][ ⌜ features ⌟ ]
-        [ ⌜ support ⌟   ][ ⌜ channel ⌟  ]
-        [        ⌜ team aqua ⌟         ]
+        [          ⌜ kidnap me ⌟          ]
+        [ ⌜ support ⌟   ][ ⌜ channel ⌟     ]
+        [         ⌜ features ⌟            ]
+        [         ⌜ team aqua ⌟           ]
 
     In a private chat the features button opens the help menu in place; in
     groups it deep-links to the bot's DM.  Buttons whose link is not set in
@@ -108,16 +109,10 @@ def link_rows(dm=False):
         features = botapi.url_button(
             FEATURES_LABEL, f"https://t.me/{username}?start=help", botapi.BLUE
         )
-    rows = [
-        [
-            botapi.url_button(
-                KIDNAP_LABEL,
-                f"https://t.me/{username}?startgroup=true",
-                botapi.BLUE,
-            ),
-            features,
-        ]
-    ]
+    kidnap = botapi.url_button(
+        KIDNAP_LABEL, f"https://t.me/{username}?startgroup=true", botapi.BLUE
+    )
+    rows = [[kidnap]]
     second = []
     if config.SUPPORT_GROUP:
         second.append(
@@ -129,6 +124,7 @@ def link_rows(dm=False):
         )
     if second:
         rows.append(second)
+    rows.append([features])
     dev_link = getattr(config, "DEVELOPER_LINK", None) or config.SUPPORT_CHANNEL
     if dev_link:
         rows.append([botapi.url_button(TEAM_LABEL, dev_link, botapi.BLUE)])

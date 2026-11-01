@@ -21,12 +21,13 @@ import re
 import aiohttp
 
 import config
-from Astraea.core.button_style import colors_enabled, resolve
+from Astraea.core.button_style import DEFAULT, colors_enabled, resolve
 
 log = logging.getLogger("Astraea.botapi")
 
 BLUE = "primary"
 RED = "danger"
+GRAY = DEFAULT  # plain grey button (e.g. the help categories)
 GREEN = "primary"  # no green: kept only so old imports still work
 
 
@@ -34,7 +35,7 @@ def url_button(text, url, style=None):
     """style=None -> colour picked by core/button_style.py (Shizu rules)."""
     btn = {"text": text, "url": url}
     if colors_enabled():
-        btn["style"] = resolve(text=text, url=url, style=style)
+        btn["style"] = resolve(text=text, url=url, style=style) or DEFAULT
     return btn
 
 
@@ -42,7 +43,9 @@ def callback_button(text, data, style=None):
     """style=None -> colour picked by core/button_style.py (Shizu rules)."""
     btn = {"text": text, "callback_data": data}
     if colors_enabled():
-        btn["style"] = resolve(text=text, callback_data=data, style=style)
+        btn["style"] = (
+            resolve(text=text, callback_data=data, style=style) or DEFAULT
+        )
     return btn
 
 
@@ -66,7 +69,9 @@ def rich_button(text, url=None, callback_data=None, style=None):
     ``type="callback_data" data=...`` (Bot API 10.3 rich HTML)."""
     st = ""
     if colors_enabled():
-        st = f' style="{resolve(text=text, callback_data=callback_data, url=url, style=style)}"'
+        colour = resolve(text=text, callback_data=callback_data, url=url, style=style)
+        if colour:  # None = plain grey button
+            st = f' style="{colour}"'
     label = _html.escape(str(text), quote=False)
     if callback_data:
         data = _html.escape(str(callback_data), quote=True)
@@ -177,7 +182,16 @@ async def send_styled(
     payload = {
         "chat_id": chat_id,
         "parse_mode": "HTML",
-        "reply_markup": {"inline_keyboard": rows},
+        "reply_markup": {
+            # the grey marker is ours; Telegram has no such style value
+            "inline_keyboard": [
+                [
+                    {k: v for k, v in b.items() if not (k == "style" and v == DEFAULT)}
+                    for b in row
+                ]
+                for row in rows
+            ]
+        },
     }
     if photo:
         payload["photo"] = photo

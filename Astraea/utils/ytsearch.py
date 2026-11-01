@@ -116,6 +116,19 @@ def _cache_get(query, limit):
     return None
 
 
+# Searches that are running right now.  A second caller asking for the same
+# query joins the running search instead of starting another one, so the
+# early speculative search (see ``YouTube.warm``) and the real one share a
+# single network round trip.
+_INFLIGHT = {}
+
+
+def _search_done(key, task):
+    _INFLIGHT.pop(key, None)
+    if not task.cancelled():
+        task.exception()  # mark retrieved; the callers re-raise it themselves
+
+
 class VideosSearch:
     def __init__(self, query, limit=1, **_):
         self.query = str(query)
@@ -125,6 +138,16 @@ class VideosSearch:
         cached = _cache_get(self.query, self.limit)
         if cached is not None:
             return cached
+        key = (self.query, self.limit)
+        task = _INFLIGHT.get(key)
+        if task is None:
+            task = asyncio.ensure_future(self._run())
+            _INFLIGHT[key] = task
+            task.add_done_callback(lambda t, k=key: _search_done(k, t))
+        # shield: one caller being cancelled must not kill it for the others
+        return await asyncio.shield(task)
+
+    async def _run(self):
         data = await self._next_uncached()
         if data and data.get("result"):
             cache_put(self.query, self.limit, data)

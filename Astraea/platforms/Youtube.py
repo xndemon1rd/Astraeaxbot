@@ -24,7 +24,8 @@ from Astraea.utils.ytopts import cli_args, common_opts
 _ID_RE = re.compile(r"(?:v=|youtu\.be/|shorts/|live/)([0-9A-Za-z_-]{11})")
 _PARTIAL = (".part", ".ytdl", ".temp", ".tmp")
 _inflight = {}  # video id -> asyncio.Task (background cache downloads)
-_url_cache = {}  # video id -> (expiry, verified stream url)
+_url_cache = {}  # video id -> (expiry, stream url)
+_resolving = {}  # video id -> asyncio.Task (stream URL being looked up now)
 _URL_TTL = 20 * 60
 _STREAM_FMT = (
     "bestaudio[ext=m4a][protocol^=http]/bestaudio[protocol^=http]"
@@ -64,6 +65,18 @@ async def probe_audio(url: str, timeout: float = 8.0) -> bool:
 def _fast_play() -> bool:
     return os.getenv("FAST_PLAY", "True").strip().lower() not in (
         "0", "false", "no", "off",
+    )
+
+
+def _probe_stream() -> bool:
+    """Check every stream URL with ffprobe before use (slower, off by default).
+
+    The check cost 0.5-2 s on every play.  It is not needed: when ffmpeg
+    cannot read a URL, ``Call.join_call`` / ``Call._change`` already catch
+    NoAudioSourceFound and fall back to the downloaded file.
+    """
+    return os.getenv("PROBE_STREAM", "False").strip().lower() in (
+        "1", "true", "yes", "on",
     )
 
 
@@ -433,6 +446,11 @@ class YouTubeAPI:
             hit = cached_file(vid)
             if hit:  # already on disk: starts instantly, no network
                 return hit, True
+            # the stream URL is looked up while the smart cache is asked, not
+            # after it (it is usually already resolved by ``warm``)
+            fast = bool(vid) and _fast_play()
+            if fast:
+                self.preresolve(vid)
             if vid:
                 # smart cache: a copy in the private storage channel means the
                 # original source is not contacted at all
@@ -441,29 +459,110 @@ class YouTubeAPI:
                 hit = await lookup(vid)
                 if hit:
                     return hit, True
-            if _fast_play() and vid:
-                url = None
-                hit_url = _url_cache.get(vid)
-                if hit_url and hit_url[0] > time.time():
-                    url = hit_url[1]
-                else:
-                    try:
-                        url = await loop.run_in_executor(
-                            None, self._audio_url, link
-                        )
-                    except Exception:
-                        url = None
-                    # never hand an unreadable URL to the voice chat
-                    if url and not await probe_audio(url):
-                        url = None
-                    if url:
-                        _url_cache[vid] = (time.time() + _URL_TTL, url)
+            if fast:
+                hit = cached_file(vid)  # finished while we were asking
+                if hit:
+                    return hit, True
+                url = await self._wait_url(vid)
                 if url:
                     # play from the stream right away, cache in the background
                     self.prefetch(vid)
                     return url, None
             downloaded_file = await self.download_file(link)
         return downloaded_file, direct
+
+    def _fresh_url(self, vid):
+        hit = _url_cache.get(vid)
+        if hit and hit[0] > time.time():
+            return hit[1]
+        return None
+
+    async def _resolve_url(self, vid):
+        """Look the stream URL up once (cached for ``_URL_TTL``)."""
+        url = self._fresh_url(vid)
+        if url:
+            return url
+        loop = asyncio.get_running_loop()
+        try:
+            url = await loop.run_in_executor(
+                None, self._audio_url, self.base + vid
+            )
+        except Exception:
+            url = None
+        if url and _probe_stream() and not await probe_audio(url):
+            url = None
+        if url:
+            _url_cache[vid] = (time.time() + _URL_TTL, url)
+        return url
+
+    def preresolve(self, vid):
+        """Start looking up ``vid``'s stream URL in the background.
+
+        Returns the running task (shared by every caller), or None when the
+        track is already on disk.  Safe to call any number of times.
+        """
+        if not vid or cached_file(vid):
+            return None
+        task = _resolving.get(vid)
+        if task is not None:
+            return task
+        if self._fresh_url(vid):
+            return None
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return None
+        task = loop.create_task(self._resolve_url(vid))
+
+        def _done(t, v=vid):
+            _resolving.pop(v, None)
+            if not t.cancelled():
+                t.exception()  # mark retrieved
+
+        task.add_done_callback(_done)
+        _resolving[vid] = task
+        return task
+
+    async def _wait_url(self, vid, task=None):
+        url = self._fresh_url(vid)
+        if url:
+            return url
+        task = task or _resolving.get(vid)
+        if task is None:
+            return await self._resolve_url(vid)
+        try:
+            return await asyncio.shield(task)
+        except Exception:
+            return None
+
+    def warm(self, query, link=None):
+        """Get a track ready before the command has even been processed.
+
+        Called the moment a /play message arrives: it runs the search and
+        looks up the stream URL while the bot is still reading settings and
+        sending its status message, so ``download`` finds everything ready.
+        Fire and forget, never raises.
+        """
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return None
+
+        async def _go():
+            try:
+                vid = _video_id(link) if link else None
+                if not vid and not link:
+                    # same normalisation as ``track`` so both share one search
+                    q = query.split("&")[0] if "&" in query else query
+                    data = await VideosSearch(q, limit=1).next()
+                    results = (data or {}).get("result") or []
+                    vid = results[0]["id"] if results else None
+                if vid:
+                    self.preresolve(vid)
+            except Exception:
+                pass
+
+        return loop.create_task(_go())
 
     async def download_file(self, link: str):
         """Local audio file for ``link`` (yt-dlp, then the backup API)."""
@@ -531,6 +630,7 @@ class YouTubeAPI:
                     break
         if vid:
             _url_cache.pop(vid, None)
+            _resolving.pop(vid, None)
             return await self.download_file(self.base + vid)
         return None
 

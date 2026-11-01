@@ -27,93 +27,63 @@ selections = [
 ## After Edits with Timer Bar
 
 
-def stream_markup_timer(_, videoid, chat_id, played, dur):
-    bar = random.choice(selections)
-    buttons = [
-        [
-            InlineKeyboardButton(
-                text=f"{played} {bar} {dur}",
-                callback_data="GetTimer",
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                text=_["PL_B_2"],
-                callback_data=f"add_playlist {videoid}",
-            ),
-            InlineKeyboardButton(
-                text=_["PL_B_3"],
-                callback_data=f"PanelMarkup {videoid}|{chat_id}",
-            ),
-        ],
-        [
-            InlineKeyboardButton(
-                text=_["CLOSEMENU_BUTTON"], callback_data="close"
-            )
-        ],
+def card_markup(chat_id, played="0:00", dur=None):
+    """Buttons under the play card (one layout for every kind of track)."""
+    import config
+    from Astraea.misc import db
+    from Astraea.utils import autoplay
+    from Astraea.utils.formatters import time_to_seconds
+
+    cid = int(chat_id)
+    dur = dur or ((db.get(cid) or [{}])[0].get("dur")) or "0:00"
+    try:
+        pos = min(9, int(10 * time_to_seconds(played) / time_to_seconds(dur)))
+    except Exception:
+        pos = 0
+    bar = "─" * pos + "♡" + "─" * (9 - pos)
+    b = InlineKeyboardButton
+    state = "ON" if autoplay.is_on(cid) else "OFF"
+    links = [
+        b(text, url=url)
+        for text, url in (
+            ("🍬 SUPPORT ↗", config.SUPPORT_GROUP),
+            ("🍹 UPDATES ↗", config.SUPPORT_CHANNEL),
+        )
+        if url
     ]
-    return buttons
+    return ([links] if links else []) + [
+        [b(f"{played} {bar} {dur}", callback_data="GetTimer")],
+        [
+            b("RESUME", callback_data=f"ADMIN Resume|{cid}"),
+            b("PAUSE", callback_data=f"ADMIN Pause|{cid}"),
+            b("SKIP", callback_data=f"ADMIN Skip|{cid}"),
+            b("END", callback_data=f"ADMIN End|{cid}"),
+        ],
+        [b(f"🔁 AUTOPLAY | {state}", callback_data=f"AutoplayToggle {cid}")],
+        [b("≑ CLOSE ≑", callback_data="close")],
+    ]
+
+
+## After Edits with Timer Bar (the seeker redraws the bar with these)
+
+
+def stream_markup_timer(_, videoid, chat_id, played, dur):
+    return card_markup(chat_id, played, dur)
 
 
 def telegram_markup_timer(_, chat_id, played, dur):
-    bar = random.choice(selections)
-    buttons = [
-        [
-            InlineKeyboardButton(
-                text=f"{played} {bar} {dur}",
-                callback_data="GetTimer",
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                text=_["PL_B_3"],
-                callback_data=f"PanelMarkup None|{chat_id}",
-            ),
-            InlineKeyboardButton(
-                text=_["CLOSEMENU_BUTTON"], callback_data="close"
-            ),
-        ],
-    ]
-    return buttons
+    return card_markup(chat_id, played, dur)
 
 
 ## Inline without Timer Bar
 
 
 def stream_markup(_, videoid, chat_id):
-    buttons = [
-        [
-            InlineKeyboardButton(
-                text=_["PL_B_2"],
-                callback_data=f"add_playlist {videoid}",
-            ),
-            InlineKeyboardButton(
-                text=_["PL_B_3"],
-                callback_data=f"PanelMarkup None|{chat_id}",
-            ),
-        ],
-        [
-            InlineKeyboardButton(
-                text=_["CLOSEMENU_BUTTON"], callback_data="close"
-            )
-        ],
-    ]
-    return buttons
+    return card_markup(chat_id)
 
 
 def telegram_markup(_, chat_id):
-    buttons = [
-        [
-            InlineKeyboardButton(
-                text=_["PL_B_3"],
-                callback_data=f"PanelMarkup None|{chat_id}",
-            ),
-            InlineKeyboardButton(
-                text=_["CLOSEMENU_BUTTON"], callback_data="close"
-            ),
-        ],
-    ]
-    return buttons
+    return card_markup(chat_id)
 
 
 ## Search Query Inline

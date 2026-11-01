@@ -87,8 +87,9 @@ async def markup_timer():
                             playing[0]["dur"],
                         )
                     )
-                    # keyboards removed: controls are tappable /commands in the text
-                    continue
+                    await mystic.edit_reply_markup(
+                        InlineKeyboardMarkup(buttons)
+                    )
                 except:
                     continue
             except:
