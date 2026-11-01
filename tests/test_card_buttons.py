@@ -60,29 +60,29 @@ class Buttons(unittest.TestCase):
         m = play.card_markup(5, "0:00", "7:23")
         self.assertEqual(
             [[b.text for b in r] for r in m],
-            [["🍬 SUPPORT ↗"],  # no channel set -> no UPDATES button
-             ["0:00 ♡───────── 7:23"],
+            [["0:00 ♡───────── 7:23"],  # Support / Updates are caption links now
              ["RESUME", "PAUSE", "SKIP", "END"],
              ["🔁 AUTOPLAY | OFF"],
              ["≑ CLOSE ≑"]],
         )
-        self.assertEqual(m[0][0].url, "https://t.me/g")
-        self.assertEqual(m[2][3].callback_data, "ADMIN End|5")
-        self.assertEqual(m[4][0].callback_data, "close")
+        self.assertTrue(all(b.url is None for r in m for b in r))  # no URL buttons
+        self.assertEqual(m[1][3].callback_data, "ADMIN End|5")
+        self.assertEqual(m[3][0].callback_data, "close")
 
     def test_bar_moves_and_autoplay_state(self):
-        self.assertIn("♡", self.rows(7, "3:41", "7:22")[1][0])
-        self.assertTrue(self.rows(7, "3:41", "7:22")[1][0].startswith("3:41 ─────♡"))
-        self.assertTrue(self.rows(7, "7:22", "7:22")[1][0].endswith("─────────♡ 7:22"))
-        self.assertEqual(self.rows(7)[3], ["🔁 AUTOPLAY | ON"])
+        self.assertIn("♡", self.rows(7, "3:41", "7:22")[0][0])
+        self.assertTrue(self.rows(7, "3:41", "7:22")[0][0].startswith("3:41 ─────♡"))
+        self.assertTrue(self.rows(7, "7:22", "7:22")[0][0].endswith("─────────♡ 7:22"))
+        self.assertEqual(self.rows(7)[2], ["🔁 AUTOPLAY | ON"])
 
     def test_bad_duration_does_not_break(self):
-        self.assertEqual(self.rows(5, "0:00", "Unknown")[1], ["0:00 ♡───────── Unknown"])
+        self.assertEqual(self.rows(5, "0:00", "Unknown")[0], ["0:00 ♡───────── Unknown"])
 
 
 class Table(unittest.TestCase):
     def test_table_is_aligned_and_escaped(self):
         with mock.patch.dict(sys.modules, {
+            "config": _stub("config", SUPPORT_GROUP="", SUPPORT_CHANNEL=""),
             "Astraea.misc": _stubs["Astraea.misc"],
             "Astraea.utils": _stubs["Astraea.utils"],
             "Astraea.utils.ytsearch": _stub("Astraea.utils.ytsearch", VideosSearch=None),
@@ -90,14 +90,30 @@ class Table(unittest.TestCase):
             spec = importlib.util.spec_from_file_location("card_t", "Astraea/utils/card.py")
             card = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(card)
-        out = card.render({"title": "Apni To Jaise Taise Guzar Jayegi <live>",
-                           "dur": "7:23", "by": "ITACHI"})
+            out = card.render({"title": "Apni To Jaise Taise Guzar Jayegi <live>",
+                               "dur": "7:23", "by": "ITACHI"})
         self.assertTrue(out.startswith("<pre>┌") and out.endswith("┘</pre>"))
         lines = out[5:-6].split("\n")
         self.assertEqual(len({len(x) for x in lines}), 1)  # every row same width
         self.assertIn("TITLE", lines[1])
         self.assertIn("…", lines[1])
         self.assertNotIn("<live>", out)
+
+    def test_support_and_updates_are_links_in_the_caption(self):
+        cfg = _stub("config", SUPPORT_GROUP="https://t.me/g", SUPPORT_CHANNEL="https://t.me/c")
+        with mock.patch.dict(sys.modules, {
+            "config": cfg,
+            "Astraea.misc": _stubs["Astraea.misc"],
+            "Astraea.utils": _stubs["Astraea.utils"],
+            "Astraea.utils.ytsearch": _stub("Astraea.utils.ytsearch", VideosSearch=None),
+        }):
+            spec = importlib.util.spec_from_file_location("card_t2", "Astraea/utils/card.py")
+            card = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(card)
+            out = card.render({"title": "x", "dur": "1:00", "by": "me"})
+        self.assertIn('<a href="https://t.me/g">SUPPORT</a>', out)
+        self.assertIn('<a href="https://t.me/c">UPDATES</a>', out)
+        self.assertTrue(out.index("</pre>") < out.index("SUPPORT"))
 
 
 if __name__ == "__main__":

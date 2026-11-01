@@ -50,6 +50,21 @@ def _cut(text, width):
     return text if len(text) <= width else text[: width - 1].rstrip() + "…"
 
 
+def _links() -> str:
+    """Support / Updates as clickable links under the table (not buttons)."""
+    import config
+
+    parts = [
+        f'{icon} <a href="{html.escape(str(url), quote=True)}">{label}</a>'
+        for icon, label, url in (
+            ("🍬", "SUPPORT", getattr(config, "SUPPORT_GROUP", None)),
+            ("🍹", "UPDATES", getattr(config, "SUPPORT_CHANNEL", None)),
+        )
+        if url
+    ]
+    return "  •  ".join(parts)
+
+
 def render(entry: dict, artist: str = "", autoplay_on: bool = False) -> str:
     """TITLE / DURATION / BY as a bordered table (monospace, so it lines up)."""
     w = 24
@@ -65,7 +80,9 @@ def render(entry: dict, artist: str = "", autoplay_on: bool = False) -> str:
             out.append(line("├", "┼", "┤"))
         out.append(f"│ {k:<8} │ {v:<{w}} │")
     out.append(line("└", "┴", "┘"))
-    return "<pre>" + html.escape("\n".join(out)) + "</pre>"
+    table = "<pre>" + html.escape("\n".join(out)) + "</pre>"
+    links = _links()
+    return f"{table}\n{links}" if links else table
 
 
 async def card_caption(_, chat_id: int) -> str:

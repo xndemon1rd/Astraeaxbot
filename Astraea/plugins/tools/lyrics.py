@@ -68,14 +68,8 @@ async def lrsearch(client, message: Message, _):
     if "Embed" in lyric:
         lyric = re.sub(r"\d*Embed", "", lyric)
     lyrical[ran_hash] = lyric
-    upl = InlineKeyboardMarkup(
-        [
-            [
-                InlineKeyboardButton(
-                    text=_["L_B_1"],
-                    url=f"https://t.me/{app.username}?start=lyrics_{ran_hash}",
-                ),
-            ]
-        ]
+    await m.edit(
+        _["lyrics_4"]
+        + f'\n\n[{_["L_B_1"]}](https://t.me/{app.username}?start=lyrics_{ran_hash})',
+        disable_web_page_preview=True,
     )
-    await m.edit(_["lyrics_4"], reply_markup=upl)

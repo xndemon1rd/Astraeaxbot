@@ -27,7 +27,8 @@ from Astraea.utils.database import (get_global_tops,
                                        get_served_users, get_sudoers,
                                        get_top_chats, get_topp_users)
 from Astraea.utils.decorators.language import language, languageCB
-from Astraea.utils.inline.stats import (back_stats_buttons,
+from Astraea.utils.inline.stats import (user_stats_link,
+                                           back_stats_buttons,
                                            back_stats_markup,
                                            get_stats_markup,
                                            overallback_stats_markup,
@@ -112,6 +113,7 @@ async def gstats_global(client, message: Message, _):
     ) = await YouTube.details(videoid, True)
     title = title.title()
     final = f"Top Most Played Track on {MUSIC_BOT_NAME}\n\n**Title:** {title}\n\nPlayed** {co} **times"
+    final += user_stats_link(_)
     upl = get_stats_markup(
         _, True if message.from_user.id in SUDOERS else False
     )
@@ -437,7 +439,7 @@ async def back_buttons(client, CallbackQuery, _):
         )
         med = InputMediaPhoto(
             media=config.GLOBAL_IMG_URL,
-            caption=_["gstats_10"].format(config.MUSIC_BOT_NAME),
+            caption=_["gstats_10"].format(config.MUSIC_BOT_NAME) + user_stats_link(_),
         )
         try:
             await CallbackQuery.edit_message_media(
@@ -446,7 +448,7 @@ async def back_buttons(client, CallbackQuery, _):
         except MessageIdInvalid:
             await CallbackQuery.message.reply_photo(
                 photo=config.GLOBAL_IMG_URL,
-                caption=_["gstats_10"].format(config.MUSIC_BOT_NAME),
+                caption=_["gstats_10"].format(config.MUSIC_BOT_NAME) + user_stats_link(_),
                 reply_markup=upl,
             )
     if command == "GETSTATS":

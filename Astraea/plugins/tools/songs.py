@@ -34,17 +34,11 @@ SONG_COMMAND = get_command("SONG_COMMAND")
 )
 @language
 async def song_commad_group(client, message: Message, _):
-    upl = InlineKeyboardMarkup(
-        [
-            [
-                InlineKeyboardButton(
-                    text=_["SG_B_1"],
-                    url=f"https://t.me/{app.username}?start=song",
-                ),
-            ]
-        ]
+    await message.reply_text(
+        _["song_1"]
+        + f'\n\n[{_["SG_B_1"]}](https://t.me/{app.username}?start=song)',
+        disable_web_page_preview=True,
     )
-    await message.reply_text(_["song_1"], reply_markup=upl)
 
 
 # Song Module

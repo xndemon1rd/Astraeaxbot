@@ -29,8 +29,9 @@ def _payload(chat_id, text, rows, video, reply_to):
         "caption": text,
         "parse_mode": "HTML",
         "supports_streaming": True,
-        "reply_markup": {"inline_keyboard": rows},
     }
+    if rows:
+        payload["reply_markup"] = {"inline_keyboard": rows}
     if reply_to:
         payload["reply_parameters"] = {
             "message_id": reply_to,

@@ -72,17 +72,11 @@ async def check_playlist(client, message: Message, _):
 )
 @language
 async def del_group_message(client, message: Message, _):
-    upl = InlineKeyboardMarkup(
-        [
-            [
-                InlineKeyboardButton(
-                    text=_["PL_B_6"],
-                    url=f"https://t.me/{app.username}?start=delplaylists",
-                ),
-            ]
-        ]
+    await message.reply_text(
+        _["playlist_6"]
+        + f'\n\n[{_["PL_B_6"]}](https://t.me/{app.username}?start=delplaylists)',
+        disable_web_page_preview=True,
     )
-    await message.reply_text(_["playlist_6"], reply_markup=upl)
 
 
 async def get_keyboard(_, user_id):

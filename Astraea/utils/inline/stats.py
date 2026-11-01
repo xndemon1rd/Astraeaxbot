@@ -8,6 +8,11 @@ from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from Astraea import app
 
 
+def user_stats_link(_):
+    """The old *User Stats* URL button, now a link at the end of the caption."""
+    return f"\n\n[{_['SA_B_6']}](https://t.me/{app.username}?start=stats)"
+
+
 def back_stats_markup(_):
     upl = InlineKeyboardMarkup(
         [
@@ -70,10 +75,6 @@ def get_stats_markup(_, status):
                 )
             ],
             [
-                InlineKeyboardButton(
-                    text=_["SA_B_6"],
-                    url=f"https://t.me/{app.username}?start=stats",
-                ),
                 InlineKeyboardButton(
                     text=_["SA_B_5"],
                     callback_data="TopOverall g",

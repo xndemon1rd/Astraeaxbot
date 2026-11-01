@@ -34,6 +34,19 @@ def link(label, url) -> str:
     return f'<a href="{html.escape(str(url), quote=True)}">{label}</a>'
 
 
+def links_line(items, sep="  •  "):
+    """[(label, url), ...] -> clickable links inside the text.
+
+    Items without a url are skipped, so unset config links just disappear."""
+    return sep.join(link(label, url) for label, url in items if url)
+
+
+def links_block(rows, sep="  •  "):
+    """Rows of (label, url) items -> one text line per non-empty row."""
+    lines = (links_line(r, sep) for r in rows)
+    return "\n".join(x for x in lines if x)
+
+
 def start_text(user, bot_name, uptime, disk, cpu, ram, users, chats, owner, links=None):
     platforms = box(
         [

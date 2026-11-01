@@ -63,6 +63,13 @@ def scan(root="Astraea"):
                 ):
                     expr = parents[par]
                     par = parents.get(expr)
+                if (  # _["k"] + "...link"  -> only the key is framed, the
+                    isinstance(par, ast.BinOp)  # appended link stays as written
+                    and isinstance(par.op, ast.Add)
+                    and par.left is expr
+                ):
+                    expr = par
+                    par = parents.get(expr)
                 direct = False
                 if isinstance(par, ast.keyword):
                     call = parents.get(par)

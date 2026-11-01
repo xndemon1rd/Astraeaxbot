@@ -29,7 +29,6 @@ selections = [
 
 def card_markup(chat_id, played="0:00", dur=None):
     """Buttons under the play card (one layout for every kind of track)."""
-    import config
     from Astraea.misc import db
     from Astraea.utils import autoplay
     from Astraea.utils.formatters import time_to_seconds
@@ -43,15 +42,8 @@ def card_markup(chat_id, played="0:00", dur=None):
     bar = "─" * pos + "♡" + "─" * (9 - pos)
     b = InlineKeyboardButton
     state = "ON" if autoplay.is_on(cid) else "OFF"
-    links = [
-        b(text, url=url)
-        for text, url in (
-            ("🍬 SUPPORT ↗", config.SUPPORT_GROUP),
-            ("🍹 UPDATES ↗", config.SUPPORT_CHANNEL),
-        )
-        if url
-    ]
-    return ([links] if links else []) + [
+    # Support / Updates are links inside the caption now (utils/card.py)
+    return [
         [b(f"{played} {bar} {dur}", callback_data="GetTimer")],
         [
             b("RESUME", callback_data=f"ADMIN Resume|{cid}"),

@@ -182,7 +182,9 @@ async def send_styled(
     payload = {
         "chat_id": chat_id,
         "parse_mode": "HTML",
-        "reply_markup": {
+    }
+    if rows:
+        payload["reply_markup"] = {
             # the grey marker is ours; Telegram has no such style value
             "inline_keyboard": [
                 [
@@ -191,8 +193,7 @@ async def send_styled(
                 ]
                 for row in rows
             ]
-        },
-    }
+        }
     if photo:
         payload["photo"] = photo
         payload["caption"] = text
@@ -222,6 +223,8 @@ def to_pyrogram(rows):
     """Convert Bot API button rows to a pyrogram markup (keeps the colours)."""
     from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
+    if not rows:
+        return None
     out = []
     for row in rows:
         line = []

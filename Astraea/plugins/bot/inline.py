@@ -39,16 +39,6 @@ async def inline_query_handler(client, query):
             link = result[x]["link"]
             published = result[x]["publishedTime"]
             description = f"{views} | {duration} Mins | {channel}  | {published}"
-            buttons = InlineKeyboardMarkup(
-                [
-                    [
-                        InlineKeyboardButton(
-                            text="🎥 𝗪𝗮𝘁𝗰𝗵 𝗼𝗻 𝗬𝗼𝘂𝘁𝘂𝗯𝗲",
-                            url=link,
-                        )
-                    ],
-                ]
-            )
             searched_text = f"""
 ❇️**Title:** [{title}]({link})
 
@@ -57,6 +47,7 @@ async def inline_query_handler(client, query):
 ⏰**Published Time:** {published}
 🎥**Channel Name:** {channel}
 📎**Channel Link:** [Visit From Here]({channellink})
+▶️**Watch:** [𝗪𝗮𝘁𝗰𝗵 𝗼𝗻 𝗬𝗼𝘂𝘁𝘂𝗯𝗲]({link})
 
 __Reply with /play on this searched message to stream it on voice chat.__
 
@@ -68,7 +59,6 @@ __Reply with /play on this searched message to stream it on voice chat.__
                     thumb_url=thumbnail,
                     description=description,
                     caption=searched_text,
-                    reply_markup=buttons,
                 )
             )
         try:

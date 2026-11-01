@@ -90,45 +90,42 @@ async def send_help_page(chat_id, text):
     )
 
 
-def link_rows(dm=False):
-    """Start-message buttons, inside the bubble:
+def link_items(dm=False):
+    """Start-message links, written inside the text (no URL buttons):
 
-        [          ⌜ kidnap me ⌟          ]
-        [ ⌜ support ⌟   ][ ⌜ channel ⌟     ]
-        [         ⌜ features ⌟            ]
-        [         ⌜ team aqua ⌟           ]
+        ⌜ kidnap me ⌟
+        ⌜ support ⌟  •  ⌜ channel ⌟
+        ⌜ features ⌟            (groups only: deep link to the bot's DM)
+        ⌜ team aqua ⌟
 
-    In a private chat the features button opens the help menu in place; in
-    groups it deep-links to the bot's DM.  Buttons whose link is not set in
-    the config are left out.
+    Links that are not set in the config are left out.
     """
     username = app.username
-    if dm:
-        features = botapi.callback_button(FEATURES_LABEL, HELP_CB, botapi.BLUE)
-    else:
-        features = botapi.url_button(
-            FEATURES_LABEL, f"https://t.me/{username}?start=help", botapi.BLUE
-        )
-    kidnap = botapi.url_button(
-        KIDNAP_LABEL, f"https://t.me/{username}?startgroup=true", botapi.BLUE
+    rows = [[(KIDNAP_LABEL, f"https://t.me/{username}?startgroup=true")]]
+    rows.append(
+        [
+            (SUPPORT_LABEL, config.SUPPORT_GROUP),
+            (CHANNEL_LABEL, config.SUPPORT_CHANNEL),
+        ]
     )
-    rows = [[kidnap]]
-    second = []
-    if config.SUPPORT_GROUP:
-        second.append(
-            botapi.url_button(SUPPORT_LABEL, config.SUPPORT_GROUP, botapi.BLUE)
-        )
-    if config.SUPPORT_CHANNEL:
-        second.append(
-            botapi.url_button(CHANNEL_LABEL, config.SUPPORT_CHANNEL, botapi.BLUE)
-        )
-    if second:
-        rows.append(second)
-    rows.append([features])
+    if not dm:
+        rows.append([(FEATURES_LABEL, f"https://t.me/{username}?start=help")])
     dev_link = getattr(config, "DEVELOPER_LINK", None) or config.SUPPORT_CHANNEL
-    if dev_link:
-        rows.append([botapi.url_button(TEAM_LABEL, dev_link, botapi.BLUE)])
+    rows.append([(TEAM_LABEL, dev_link)])
     return rows
+
+
+def links_text(dm=False):
+    return richtext.links_block(link_items(dm))
+
+
+def link_rows(dm=False):
+    """Buttons that stay buttons.  Only the DM *Features* button is left: it
+    opens the help menu in place (a callback cannot live inside the text).
+    Groups get no buttons at all, every link is in the message text."""
+    if dm:
+        return [[botapi.callback_button(FEATURES_LABEL, HELP_CB, botapi.BLUE)]]
+    return []
 
 
 async def send_home(chat_id, user_id, first_name, reply_to=None):
@@ -137,7 +134,9 @@ async def send_home(chat_id, user_id, first_name, reply_to=None):
         level = level_for(await get_plays(user_id))
     except Exception:
         level = 0
-    text = richtext.dm_start_text(richtext.mention(user_id, first_name), level)
+    text = richtext.dm_start_text(
+        richtext.mention(user_id, first_name), level, links=links_text(dm=True)
+    )
     return await botapi.deliver(
         chat_id,
         text,
@@ -149,7 +148,9 @@ async def send_home(chat_id, user_id, first_name, reply_to=None):
 
 
 async def send_group_start(chat_id, chat_title, reply_to=None):
-    text = richtext.group_start_text(chat_title, config.MUSIC_BOT_NAME)
+    text = richtext.group_start_text(
+        chat_title, config.MUSIC_BOT_NAME, links=links_text()
+    )
     return await botapi.deliver(
         chat_id, text, link_rows(), reply_to=reply_to
     )
@@ -157,7 +158,10 @@ async def send_group_start(chat_id, chat_title, reply_to=None):
 
 async def send_group_welcome(chat_id, assistant_username, assistant_id, reply_to=None):
     text = richtext.welcome_text(
-        config.MUSIC_BOT_NAME, assistant_username, assistant_id
+        config.MUSIC_BOT_NAME,
+        assistant_username,
+        assistant_id,
+        links=links_text(),
     )
     return await botapi.deliver(
         chat_id, text, link_rows(), reply_to=reply_to

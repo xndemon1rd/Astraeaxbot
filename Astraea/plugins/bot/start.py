@@ -180,9 +180,6 @@ async def start_comm(client, message: Message, _):
                 [
                     [
                         InlineKeyboardButton(
-                            text="🎥 𝗪𝗮𝘁𝗰𝗵 ", url=f"{link}"
-                        ),
-                        InlineKeyboardButton(
                             text="🔄 𝗖𝗹𝗼𝘀𝗲", callback_data="close"
                         ),
                     ],
